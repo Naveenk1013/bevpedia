@@ -224,7 +224,7 @@ const ChatPage = ({ user }) => {
                                     className={`presence-dot ${activeUsers.length > 0 ? 'online' : 'offline'}`}
                                 ></motion.span>
                                 <p className="header-subtitle">
-                                    {activeUsers.length} active
+                                    {groupMembers.length || group?.member_count || 0} joined &bull; {activeUsers.length} active
                                 </p>
                             </div>
                         </div>

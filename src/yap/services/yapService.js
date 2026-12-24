@@ -246,21 +246,77 @@ export const yapService = {
     },
 
     /**
-     * Polling replacement for Supabase Realtime subscriptions.
-     * AWS Amplify Gen 3 does not provide managed WebSockets/realtime channels,
-     * so we poll for new/deleted messages every POLL_INTERVAL_MS while the chat is open.
+     * Polling + Postgres chat_activity replacement for Supabase Realtime.
+     * Polls messages, active presence (last_seen_at within 30s), and typing indicators
+     * every POLL_INTERVAL_MS while the chat is open.
      */
-    subscribeToMessages(groupId, userProfile, onMessage, onDelete, onPresence) {
+    async upsertChatActivity(roomKey, userId, displayName, isTyping = null) {
+        if (!roomKey || !userId) return;
+        const now = Date.now();
+        const payload = {
+            room_key: roomKey,
+            user_id: userId,
+            display_name: displayName || 'Member',
+            last_seen_at: new Date(now).toISOString(),
+        };
+        if (isTyping !== null) {
+            payload.typing_until = isTyping ? new Date(now + 4500).toISOString() : null;
+        }
+        await getBackend()
+            .from('chat_activity')
+            .upsert(payload, { onConflict: 'room_key,user_id' });
+    },
+
+    async fetchChatActivity(roomKey) {
+        const cutoff = new Date(Date.now() - 30000).toISOString();
+        const { data, error } = await getBackend()
+            .from('chat_activity')
+            .select('user_id, display_name, typing_until, last_seen_at')
+            .eq('room_key', roomKey)
+            .gte('last_seen_at', cutoff);
+        if (error) return [];
+        return data || [];
+    },
+
+    subscribeToMessages(groupId, userProfile, onMessage, onDelete, onPresence, onTyping) {
+        const roomKey = `group:${groupId}`;
         let knownIds = new Set();
         let initialized = false;
         let stopped = false;
 
         if (onPresence && userProfile) onPresence([userProfile]);
 
+        const syncActivity = async () => {
+            if (stopped) return;
+            try {
+                if (userProfile?.id) {
+                    await this.upsertChatActivity(roomKey, userProfile.id, userProfile.full_name);
+                }
+                const rows = await this.fetchChatActivity(roomKey);
+                if (stopped) return;
+                const nowMs = Date.now();
+                if (onPresence) {
+                    onPresence(rows.map(r => ({ id: r.user_id, full_name: r.display_name })));
+                }
+                if (onTyping) {
+                    rows.forEach(r => {
+                        if (r.user_id === userProfile?.id) return;
+                        const active = Boolean(r.typing_until && new Date(r.typing_until).getTime() > nowMs);
+                        onTyping({ userId: r.user_id, fullName: r.display_name, isTyping: active });
+                    });
+                }
+            } catch (err) {
+                console.warn('Group activity sync failed:', err.message);
+            }
+        };
+
         const poll = async () => {
             if (stopped) return;
             try {
-                const latest = await this.getMessages(groupId);
+                const [latest] = await Promise.all([
+                    this.getMessages(groupId),
+                    syncActivity(),
+                ]);
                 if (stopped) return;
                 const currentIds = new Set(latest.map(m => m.id));
 
@@ -297,27 +353,56 @@ export const yapService = {
         };
     },
 
-    sendTyping() {
-        // Typing indicators require WebSockets; no-op on Amplify Gen 3 polling mode.
-        return Promise.resolve();
+    sendTyping(groupId, userId, fullName, isTyping) {
+        return this.upsertChatActivity(`group:${groupId}`, userId, fullName, isTyping).catch(() => {});
     },
 
-    sendPrivateTyping() {
-        // Typing indicators require WebSockets; no-op on Amplify Gen 3 polling mode.
-        return Promise.resolve();
+    getSharedPrivateChannelId(userId1, userId2) {
+        return `dm:${[userId1, userId2].sort().join('_')}`;
     },
 
-    subscribeToPrivateMessages(userId, otherUserId, userProfile, onMessage, onDelete, onPresence) {
+    sendPrivateTyping(recipientId, userId, fullName, isTyping) {
+        const roomKey = this.getSharedPrivateChannelId(userId, recipientId);
+        return this.upsertChatActivity(roomKey, userId, fullName, isTyping).catch(() => {});
+    },
+
+    subscribeToPrivateMessages(userId, otherUserId, userProfile, onMessage, onDelete, onPresence, onTyping) {
+        const roomKey = this.getSharedPrivateChannelId(userId, otherUserId);
         let knownIds = new Set();
         let initialized = false;
         let stopped = false;
 
         if (onPresence && userProfile) onPresence([userProfile]);
 
+        const syncActivity = async () => {
+            if (stopped) return;
+            try {
+                if (userProfile?.id) {
+                    await this.upsertChatActivity(roomKey, userProfile.id, userProfile.full_name);
+                }
+                const rows = await this.fetchChatActivity(roomKey);
+                if (stopped) return;
+                const nowMs = Date.now();
+                if (onPresence) {
+                    onPresence(rows.map(r => ({ id: r.user_id, full_name: r.display_name })));
+                }
+                if (onTyping) {
+                    const other = rows.find(r => r.user_id === otherUserId);
+                    const active = Boolean(other?.typing_until && new Date(other.typing_until).getTime() > nowMs);
+                    onTyping({ userId: otherUserId, fullName: other?.display_name || 'Member', isTyping: active });
+                }
+            } catch (err) {
+                console.warn('Private activity sync failed:', err.message);
+            }
+        };
+
         const poll = async () => {
             if (stopped) return;
             try {
-                const latest = await this.getPrivateMessages(userId, otherUserId);
+                const [latest] = await Promise.all([
+                    this.getPrivateMessages(userId, otherUserId),
+                    syncActivity(),
+                ]);
                 if (stopped) return;
                 const currentIds = new Set(latest.map(m => m.id));
 
