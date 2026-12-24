@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { useParams } from 'react-router-dom';
 import { glossary } from '../data/glossary.js';
 import SEO from '../components/SEO';
-import { glossarySchema } from '../schemas/index.js';
+import { glossarySchema, definedTermSetSchema } from '../schemas/index.js';
 
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 
@@ -45,6 +45,7 @@ export default function GlossaryPage() {
     return {
       title: "Hospitality & Beverage Glossary | A-Z Terminology",
       description: "A comprehensive A-Z glossary of bar, beverage, and service terminology with professional definitions.",
+      structuredData: definedTermSetSchema(glossary),
       breadcrumbs: [{ name: 'Glossary', item: '/glossary' }]
     };
   }, [selectedTerm]);

@@ -78,7 +78,7 @@ const PrivateChatPage = ({ user }) => {
                         if (prev.some(m => m.id === newMessage.id)) return prev;
                         return [...prev, {
                             ...newMessage,
-                            sender: otherUser
+                            sender: newMessage.sender || otherUser
                         }];
                     });
                     setTimeout(() => scrollToBottom(), 50);
@@ -103,7 +103,7 @@ const PrivateChatPage = ({ user }) => {
             if (subscription) subscription.unsubscribe();
             channelRef.current = null;
         };
-    }, [otherUserId, user, navigate, otherUser, currentUserProfile?.full_name]);
+    }, [otherUserId, user, navigate]);
 
     const handleSend = async (e) => {
         e.preventDefault();

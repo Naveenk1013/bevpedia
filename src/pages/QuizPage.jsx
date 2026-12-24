@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { quizQuestions } from '../data/index.js';
 import SEO from '../components/SEO';
+import { quizSchema } from '../schemas/index.js';
 
 function shuffle(arr) { return [...arr].sort(() => Math.random() - 0.5); }
 
@@ -65,6 +66,13 @@ export default function QuizPage() {
         <SEO 
           title="Interactive Beverage Knowledge Quiz" 
           description="Challenge yourself with our professional beverage quiz. Master the technical knowledge of mixology, viticulture, and distillation through customizable difficulty levels and categories."
+          breadcrumbs={[{ name: 'Quiz', item: '/quiz' }]}
+          structuredData={quizSchema({
+            name: 'Bevpedia Interactive Beverage Knowledge Quiz',
+            description: 'Practice quiz covering cocktails, spirits, wine, beer, bartending techniques, and beverage glossary terms.',
+            url: '/quiz',
+            questionCount: quizQuestions.length,
+          })}
         />
         <div className="page-hero" style={{ textAlign: 'center', padding: '2rem 0' }}>
           <h1>🎓 Custom Beverage Quiz</h1>

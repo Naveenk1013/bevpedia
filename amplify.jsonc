@@ -1,0 +1,31 @@
+// Amplify Gen 3 configuration for Bevpedia (Full-stack: React/Vite + Node API + Postgres + Auth)
+// Note: No trailing commas allowed in amplify.jsonc.
+{
+  "name": "bevpedia",
+  "deploy": {
+    "install": "npm ci",
+    // Packages /api Node.js server + static dist/ into .amplify/ (adapter runs `npm run build` automatically)
+    "build": "npx @aws-amplifygen3/adapter-nodejs build --entrypoint server/index.js --route /api --static-dir dist",
+    "output_directory": ".amplify"
+  },
+  // Serves /index.html for React Router client-side routes (e.g. /beverages/mojito)
+  "spa_fallback": "/index.html",
+  "routes": {
+    "/ads.txt": {
+      "to": "https://srv.adstxtmanager.com/19390/bevpedia.in",
+      "status": 301
+    }
+  },
+  "backend": {
+    "auth": {
+      "appName": "Bevpedia",
+      "emailAndPassword": {
+        "enabled": true,
+        "minPasswordLength": 8,
+        "maxPasswordLength": 128
+      }
+      // Only list origins Amplify does NOT host here (e.g. external sites or manual dev servers).
+      // Amplify's own preview/production URLs and custom domains are trusted automatically.
+    }
+  }
+}

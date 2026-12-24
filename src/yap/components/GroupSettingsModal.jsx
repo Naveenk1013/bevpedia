@@ -57,7 +57,7 @@ const GroupSettingsModal = ({ group, isOpen, onClose, onUpdate, onDelete, curren
         play();
         setLoading(true);
         try {
-            const updated = await yapService.updateGroupPrivacy(group.id, isPublic, pin);
+            const updated = await yapService.updateGroupPrivacy(group.id, isPublic, pin || null);
             onUpdate(updated);
             alert("Privacy settings updated.");
         } catch (err) {
@@ -242,7 +242,7 @@ const GroupSettingsModal = ({ group, isOpen, onClose, onUpdate, onDelete, curren
                                 <label style={{ color: '#aaa', fontSize: '0.8rem', marginBottom: '8px', display: 'block' }}>SECURITY PIN (4-6 DIGITS)</label>
                                 <input 
                                     className="chat-input" 
-                                    placeholder="No PIN set"
+                                    placeholder={isPublic ? "Optional PIN" : "Enter new 4-6 digit PIN"}
                                     style={{ background: 'rgba(255,255,255,0.05)', width: '100%', textAlign: 'center', letterSpacing: '8px', fontSize: '1.2rem' }}
                                     value={pin}
                                     onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 6))}

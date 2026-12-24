@@ -34,6 +34,12 @@ const staticPages = [
   { url: '/sathi', priority: 0.8, changefreq: 'monthly' },
   { url: '/about', priority: 0.6, changefreq: 'monthly' },
   { url: '/legal', priority: 0.5, changefreq: 'monthly' },
+  { url: '/legal/privacy', priority: 0.5, changefreq: 'monthly' },
+  { url: '/legal/terms', priority: 0.5, changefreq: 'monthly' },
+  { url: '/legal/cookies', priority: 0.4, changefreq: 'monthly' },
+  { url: '/legal/disclaimer', priority: 0.4, changefreq: 'monthly' },
+  { url: '/legal/copyright', priority: 0.4, changefreq: 'monthly' },
+  { url: '/legal/community-guidelines', priority: 0.4, changefreq: 'monthly' },
   { url: '/sponsors', priority: 0.7, changefreq: 'monthly' },
   { url: '/yap/login', priority: 0.6, changefreq: 'monthly' },
 ];

@@ -2,4 +2,10 @@ node_modules/
 dist/
 build/
 .env
+.env*
 .DS_Store
+
+# Amplify Gen 3 local state, build output, and secrets (never commit)
+/.amplify/
+amplify.local.json
+.secrets/

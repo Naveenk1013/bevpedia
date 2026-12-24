@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useReactToPrint } from 'react-to-print';
 import { motion, AnimatePresence } from 'framer-motion';
-import { fetchUniversityData } from '../Notes/studentData';
+import { fetchSemesterData } from '../Notes/studentData';
 import ThemeToggle from '../Notes/ThemeToggle';
 import '../styles/student.css';
 import { ArrowLeft, BookOpen, Download, Link2, FileText, Lock, ChevronDown, ChevronRight, Maximize, X, Search } from 'lucide-react';
@@ -30,12 +30,16 @@ const SemesterPage = () => {
   const [initialPinchDistance, setInitialPinchDistance] = useState(null);
 
   useEffect(() => {
+    let active = true;
+    setLoading(true);
     const load = async () => {
-      const result = await fetchUniversityData();
+      const result = await fetchSemesterData(semId);
+      if (!active) return;
       setData(result);
       setLoading(false);
     };
     load();
+    return () => { active = false; };
   }, [uniId, semId]);
 
   const handlePrint = useReactToPrint({

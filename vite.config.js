@@ -46,16 +46,8 @@ function studentDataPlugin() {
                 fs.writeFileSync(path.join(dataDir, `${semId}.js`), `export const ${varName} = ${JSON.stringify(subjectsBySemester[semId], null, 2)};`);
               });
 
-              // Generate main file content with dynamic imports
-              const imports = [
-                `import { universities } from './data/universities';`,
-                `import { semesters } from './data/semesters';`,
-                ...semesterIds.map(semId => `import { subjects_${semId.replace(/[^a-zA-Z0-9_]/g, '_')} } from './data/${semId}';`)
-              ].join('\n');
-
-              const subjectSpread = semesterIds.map(semId => `    ...subjects_${semId.replace(/[^a-zA-Z0-9_]/g, '_')}`).join(',\n');
-
-              const mainFileContent = `/* \n  Initial Data Schema for the Student Hub \n  Structured to mimic a NoSQL database (like MongoDB/Firebase) for easy migration later.\n*/\n\n${imports}\n\nexport const initialStudentData = {\n  universities,\n  semesters,\n  subjects: [\n${subjectSpread}\n  ]\n};\n\nexport const fetchUniversityData = async () => {\n  return new Promise((resolve) => {\n    setTimeout(() => {\n      resolve(initialStudentData);\n    }, 400);\n  });\n};\n`;
+              // Generate lazy-loaded studentData.js so each semester stays code-split
+              const mainFileContent = `/*\n  Code-split Data Loader for the Student Hub\n  Uses Vite's import.meta.glob so each semester's notes load on demand\n  instead of bundling all study material into one chunk.\n*/\n\nimport { universities } from './data/universities';\nimport { semesters } from './data/semesters';\n\nconst semesterModules = import.meta.glob('./data/sem_*.js');\n\nexport const fetchStudentIndex = async () => ({\n  universities,\n  semesters,\n});\n\nexport const fetchSemesterData = async (semId) => {\n  const loader = semesterModules[\`./data/\${semId}.js\`];\n  if (!loader) {\n    return { universities, semesters, subjects: [] };\n  }\n  const mod = await loader();\n  const varName = \`subjects_\${semId.replace(/[^a-zA-Z0-9_]/g, '_')}\`;\n  const subjects = mod[varName] || Object.values(mod).find(Array.isArray) || [];\n  return { universities, semesters, subjects };\n};\n\nexport const fetchUniversityData = async () => {\n  const entries = await Promise.all(\n    Object.values(semesterModules).map((loader) => loader())\n  );\n  const subjects = entries.flatMap((mod) => {\n    const arr = Object.values(mod).find(Array.isArray);\n    return arr || [];\n  });\n  return { universities, semesters, subjects };\n};\n`;
 
               fs.writeFileSync(mainDataPath, mainFileContent);
 
@@ -83,11 +75,8 @@ function sathiChatPlugin(env) {
     configureServer(server) {
       server.middlewares.use('/api/sathi-chat', async (req, res, next) => {
         if (req.method === 'POST') {
-          console.log('--- SATHI API REQUEST RECEIVED ---');
           if (!env.NVIDIA_NIMS_API_KEY) {
             console.error('ERROR: NVIDIA_NIMS_API_KEY missing from .env');
-          } else {
-            console.log('API Key detected:', env.NVIDIA_NIMS_API_KEY.substring(0, 10) + '...');
           }
 
           let body = '';
@@ -160,17 +149,30 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   return {
     plugins: [react(), studentDataPlugin(), sathiChatPlugin(env)],
+    define: {
+      'import.meta.env.AMPLIFY_BACKEND_URL': JSON.stringify(
+        process.env.AMPLIFY_BACKEND_URL ?? env.AMPLIFY_BACKEND_URL ?? ''
+      ),
+      'import.meta.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY': JSON.stringify(
+        process.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY ?? env.AMPLIFY_BACKEND_PUBLISHABLE_KEY ?? ''
+      ),
+    },
     resolve: {
       alias: {
-        '@': fileURLToPath(new URL('./src', import.meta.url))
+        '@': fileURLToPath(new URL('./src', import.meta.url)),
+        'react-markdown': fileURLToPath(new URL('./node_modules/react-markdown/index.js', import.meta.url)),
+        'remark-gfm': fileURLToPath(new URL('./node_modules/remark-gfm/index.js', import.meta.url)),
+        'remark-math': fileURLToPath(new URL('./node_modules/remark-math/index.js', import.meta.url)),
+        'rehype-katex': fileURLToPath(new URL('./node_modules/rehype-katex/index.js', import.meta.url)),
+        'katex/dist/katex.min.css': fileURLToPath(new URL('./node_modules/katex/dist/katex.min.css', import.meta.url))
       }
     },
     server: {
-      port: 5175,
       open: true
     },
     build: {
       rollupOptions: {
+        maxParallelFileOps: 2,
         output: {
           manualChunks: {
             vendor: ['react', 'react-dom', 'react-router-dom', 'framer-motion', 'react-helmet-async'],

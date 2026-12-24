@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { supabase } from '../../lib/supabaseClient';
+import { getBackend, notifyAuthChange, ensureProfile } from '../../lib/backendClient';
 import { Globe, Lock, Mail, UserPlus, ChevronRight, User, Calendar, ShieldCheck, ShieldAlert, Info } from 'lucide-react';
 import "../../styles/yap.css";
 
@@ -25,9 +25,12 @@ const YapLoginPage = () => {
         setError('');
 
         try {
+            const backend = getBackend();
             if (isLogin) {
-                const { error } = await supabase.auth.signInWithPassword({ email, password });
+                const { data, error } = await backend.auth.signIn.email({ email, password });
                 if (error) throw error;
+                if (data?.user) await ensureProfile(data.user).catch(() => {});
+                notifyAuthChange(data?.session || { user: data?.user });
                 navigate(from, { replace: true });
             } else {
                 // Validation for signup
@@ -35,23 +38,26 @@ const YapLoginPage = () => {
                 if (!age || parseInt(age) < 18) throw new Error("You must be 18+ to join this network.");
                 if (!isDeclared) throw new Error("Please accept the legal declaration.");
 
-                const { error } = await supabase.auth.signUp({ 
-                    email, 
+                const { data, error } = await backend.auth.signUp.email({
+                    email,
                     password,
-                    options: {
-                        data: {
-                            full_name: fullName,
-                            age: parseInt(age),
-                            signup_declaration: true
-                        }
-                    }
+                    name: fullName.trim()
                 });
                 if (error) throw error;
-                alert('Success! You can now log in.');
-                setIsLogin(true);
+                if (data?.session && data?.user) {
+                    await ensureProfile(data.user, {
+                        full_name: fullName.trim(),
+                        age: parseInt(age)
+                    }).catch(() => {});
+                    notifyAuthChange(data.session);
+                    navigate(from, { replace: true });
+                } else {
+                    alert('Success! You can now log in.');
+                    setIsLogin(true);
+                }
             }
         } catch (err) {
-            setError(err.message);
+            setError(err.message || 'Authentication failed.');
         } finally {
             setLoading(false);
         }
@@ -134,7 +140,7 @@ const YapLoginPage = () => {
                                 onChange={(e) => setPassword(e.target.value)}
                                 placeholder="••••••••"
                                 required 
-                                minLength={6}
+                                minLength={8}
                             />
                         </div>
 

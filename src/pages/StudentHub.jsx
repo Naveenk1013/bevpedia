@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { fetchUniversityData } from '../Notes/studentData';
+import { fetchStudentIndex, fetchUniversityData } from '../Notes/studentData';
 import ThemeToggle from '../Notes/ThemeToggle';
 import '../styles/student.css';
 import { Search, GraduationCap, School, Library, BookOpen } from 'lucide-react';
@@ -18,17 +18,29 @@ const ICONS = {
 const StudentHub = () => {
   const navigate = useNavigate();
   const [data, setData] = useState(null);
+  const [allSubjectsLoaded, setAllSubjectsLoaded] = useState(false);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
 
   useEffect(() => {
     const loadData = async () => {
-      const result = await fetchUniversityData();
-      setData(result);
+      const result = await fetchStudentIndex();
+      setData({ ...result, subjects: [] });
       setLoading(false);
     };
     loadData();
   }, []);
+
+  useEffect(() => {
+    if (!searchTerm.trim() || allSubjectsLoaded) return;
+    let active = true;
+    fetchUniversityData().then((full) => {
+      if (!active) return;
+      setData(full);
+      setAllSubjectsLoaded(true);
+    });
+    return () => { active = false; };
+  }, [searchTerm, allSubjectsLoaded]);
 
   if (loading) {
     return (

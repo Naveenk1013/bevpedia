@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import SEO from '../components/SEO';
+import ContributorsMarquee from '../components/ContributorsMarquee';
 const CREATORS = [
   {
     name: "Naveen Kumar",
@@ -364,7 +365,11 @@ export default function AboutPage() {
             The visionaries behind the Beverage Encyclopedia: bridging the gap between hospitality education and digital innovation.
           </motion.p>
         </header>
+      </div>
 
+      <ContributorsMarquee showCta={false} />
+
+      <div className="container" style={{ marginTop: '4rem' }}>
         <div className="about-sections" style={{ display: 'flex', flexDirection: 'column', gap: '4rem' }}>
           
           <div className="creators-section">

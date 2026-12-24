@@ -90,11 +90,12 @@ const MessageBubble = ({ message, isMe, isAdmin, onDelete, currentUserId }) => {
                         whileTap={{ scale: 1.2, color: '#ff4d4d' }}
                         className="btn-icon delete-msg-btn" 
                         onClick={handleDelete}
+                        aria-label="Delete message"
+                        title="Delete message"
                         style={{ 
                             padding: '4px', 
                             color: '#e05c5c', 
                             marginLeft: '8px', 
-                            opacity: 0, 
                             cursor: 'pointer',
                             background: 'transparent',
                             border: 'none'

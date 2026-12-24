@@ -10,10 +10,11 @@ const GroupCard = ({ group, onJoin, viewMode = 'card' }) => {
     const [loading, setLoading] = React.useState(false);
 
     const isFull = (group.member_count || 0) >= (group.max_members || 100);
+    const isLocked = Boolean(group.pin) || group.is_public === false;
 
     const handleJoinClick = () => {
         if (isFull) return;
-        if (group.pin && !showPinEntry) {
+        if (isLocked && !showPinEntry) {
             setShowPinEntry(true);
             return;
         }
@@ -56,7 +57,7 @@ const GroupCard = ({ group, onJoin, viewMode = 'card' }) => {
                     </div>
                 </div>
                 <div className="list-card-right">
-                    {group.pin && <Lock size={14} color="var(--clr-accent)" />}
+                    {isLocked && <Lock size={14} color="var(--clr-accent)" />}
                     <button 
                         className={`btn ${isFull ? 'btn-outline' : 'btn-primary'}`}
                         disabled={isFull}
@@ -80,7 +81,7 @@ const GroupCard = ({ group, onJoin, viewMode = 'card' }) => {
                     <div className="grid-card-icon">
                         {group.name?.[0]?.toUpperCase() || 'G'}
                     </div>
-                    {group.pin && (
+                    {isLocked && (
                         <div style={{ background: 'rgba(201, 150, 58, 0.15)', padding: '4px', borderRadius: '8px' }}>
                             <Lock size={12} color="var(--clr-accent)" />
                         </div>
@@ -113,7 +114,7 @@ const GroupCard = ({ group, onJoin, viewMode = 'card' }) => {
             <div style={{ flex: 1 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '8px' }}>
                     <h3 className="yap-card-title">{group.name}</h3>
-                    {group.pin && (
+                    {isLocked && (
                         <div style={{ background: 'rgba(201, 150, 58, 0.15)', padding: '6px', borderRadius: '10px' }}>
                             <Lock size={14} color="var(--clr-accent)" />
                         </div>
@@ -194,7 +195,7 @@ const GroupCard = ({ group, onJoin, viewMode = 'card' }) => {
                             cursor: isFull ? 'not-allowed' : 'pointer' 
                         }}
                     >
-                        {isFull ? 'Network Full' : (group.pin ? 'Enter' : 'Join')}
+                        {isFull ? 'Network Full' : (isLocked ? 'Enter' : 'Join')}
                     </button>
                 </div>
             )}

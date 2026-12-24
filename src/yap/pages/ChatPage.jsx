@@ -7,7 +7,7 @@ import YapLayout from '../components/YapLayout';
 import MessageBubble from '../components/MessageBubble';
 import GroupSettingsModal from '../components/GroupSettingsModal';
 import { yapService } from '../services/yapService';
-import { supabase } from '../../lib/supabaseClient';
+import { getBackend } from '../../lib/backendClient';
 
 const ChatPage = ({ user }) => {
     const { groupId } = useParams();
@@ -51,7 +51,7 @@ const ChatPage = ({ user }) => {
                 // Fetch messages, group info, and members
                 const [msgData, groupData, membersData, profileData] = await Promise.all([
                     yapService.getMessages(groupId),
-                    supabase.from('groups').select('*, member_count:group_members(count)').eq('id', groupId).single(),
+                    getBackend().from('groups').select('*, member_count:group_members(count)').eq('id', groupId).single(),
                     yapService.getGroupMembers(groupId),
                     yapService.getProfile(user.id)
                 ]);
@@ -87,7 +87,9 @@ const ChatPage = ({ user }) => {
                 if (newMessage.sender_id !== user.id) {
                     playReceive();
                     try {
-                        const fullMessage = await yapService.getMessageById(newMessage.id);
+                        const fullMessage = newMessage.sender
+                            ? newMessage
+                            : await yapService.getMessageById(newMessage.id);
                         setMessages(prev => {
                             if (prev.some(m => m.id === fullMessage.id)) return prev;
                             return [...prev, fullMessage];
@@ -124,7 +126,7 @@ const ChatPage = ({ user }) => {
             if (subscription) subscription.unsubscribe();
             channelRef.current = null;
         };
-    }, [groupId, user, navigate, currentUserProfile?.full_name]);
+    }, [groupId, user, navigate]);
 
     const handleSend = async (e) => {
         e.preventDefault();

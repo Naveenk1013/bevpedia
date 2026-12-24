@@ -12,7 +12,7 @@ import SathiBody from '../components/SathiBody';
 import { useNavigate } from 'react-router-dom';
 import SEO from '../components/SEO';
 
-import { supabase } from '../lib/supabaseClient';
+import { getBackend } from '../lib/backendClient';
 
 export default function SathiPage({ user, onLoginClick, onLogout }) {
   const navigate = useNavigate();
@@ -80,7 +80,7 @@ export default function SathiPage({ user, onLoginClick, onLogout }) {
   };
 
   const fetchConversations = async () => {
-    const { data } = await supabase
+    const { data } = await getBackend()
       .from('conversations')
       .select('*')
       .order('updated_at', { ascending: false });
@@ -89,7 +89,7 @@ export default function SathiPage({ user, onLoginClick, onLogout }) {
 
   const loadConversation = async (id) => {
     setConversationId(id);
-    const { data } = await supabase
+    const { data } = await getBackend()
       .from('messages')
       .select('*')
       .eq('conversation_id', id)
@@ -112,7 +112,7 @@ export default function SathiPage({ user, onLoginClick, onLogout }) {
     if (!window.confirm("Are you sure you want to delete this conversation?")) return;
 
     try {
-      const { error } = await supabase
+      const { error } = await getBackend()
         .from('conversations')
         .delete()
         .eq('id', id);
@@ -145,8 +145,8 @@ export default function SathiPage({ user, onLoginClick, onLogout }) {
 
     try {
       setAiState('speaking');
-      if (!activeConvId) {
-        const { data: newConv } = await supabase
+      if (!activeConvId && user?.id) {
+        const { data: newConv } = await getBackend()
           .from('conversations')
           .insert([{ user_id: user.id, title: input.substring(0, 30) + '...' }])
           .select()
@@ -159,7 +159,7 @@ export default function SathiPage({ user, onLoginClick, onLogout }) {
       }
 
       if (activeConvId) {
-        await supabase.from('messages').insert([{
+        await getBackend().from('messages').insert([{
           conversation_id: activeConvId,
           role: 'user',
           content: JSON.stringify(userMessageObj)
@@ -221,7 +221,7 @@ export default function SathiPage({ user, onLoginClick, onLogout }) {
       }
 
       if (activeConvId) {
-        await supabase.from('messages').insert([{
+        await getBackend().from('messages').insert([{
           conversation_id: activeConvId,
           role: 'assistant',
           content: JSON.stringify(finalAssistantMessage)

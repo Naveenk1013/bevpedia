@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { fetchUniversityData } from '../Notes/studentData';
+import { fetchStudentIndex } from '../Notes/studentData';
 import ThemeToggle from '../Notes/ThemeToggle';
 import '../styles/student.css';
 import { ArrowLeft, BookOpen, Layers, FileText, ExternalLink } from 'lucide-react';
@@ -25,7 +25,7 @@ const UniversityView = () => {
 
   useEffect(() => {
     const load = async () => {
-      const result = await fetchUniversityData();
+      const result = await fetchStudentIndex();
       setData(result);
       const uni = result.universities.find(u => u.id === uniId);
       if (uni && uni.programs.length > 0) setSelectedProgram(uni.programs[0].id);

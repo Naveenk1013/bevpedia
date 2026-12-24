@@ -3,6 +3,30 @@ import { Link } from 'react-router-dom';
 import { wsetQuestions } from '../data/wset';
 import { motion, AnimatePresence } from 'framer-motion';
 import SEO from '../components/SEO';
+import { faqSchema, quizSchema } from '../schemas';
+
+const WSET_FAQS = [
+  {
+    question: 'What are the WSET Levels 1 to 4 in Wines?',
+    answer:
+      'WSET (Wine & Spirit Education Trust) offers progressive qualifications: Level 1 (beginner introduction), Level 2 (intermediate grape varieties and global regions), Level 3 (advanced viticulture, winemaking, and blind tasting), and Level 4 Diploma (expert-level mastery across global wine regions and business).',
+  },
+  {
+    question: 'What is the passing score and format for WSET Level 1 and Level 2 exams?',
+    answer:
+      'WSET Level 1 features 30 multiple-choice questions in 45 minutes with a 70% pass mark and no tasting exam. WSET Level 2 features 50 multiple-choice questions in 60 minutes with a 55% pass mark.',
+  },
+  {
+    question: 'Where can I study for WSET in India?',
+    answer:
+      'Approved WSET programme providers in India include Sonarys Co-Brands Education, Wine Academy of India, and Spiritz Academy across cities such as Mumbai, Delhi, Bangalore, and Goa.',
+  },
+  {
+    question: 'Are the WSET CBT mock tests on Bevpedia free and official?',
+    answer:
+      'Bevpedia’s WSET CBT mock tests and study guides are completely free practice tools, but Bevpedia is an independent educational resource and is not officially affiliated with or endorsed by WSET.',
+  },
+];
 
 const WSET_LEVELS = [
   {
@@ -138,6 +162,16 @@ export default function WSETMockTestPage() {
       <SEO 
         title="WSET Certification Guide & CBT Mock Tests" 
         description="Master the WSET curriculum with Bevpedia. Access detailed certification guides and professional Computer Based Training (CBT) mock exams for WSET Level 1 through Level 4."
+        breadcrumbs={[{ name: 'WSET Mock Tests', item: '/wset' }]}
+        structuredData={[
+          faqSchema(WSET_FAQS),
+          quizSchema({
+            name: 'WSET CBT Mock Tests (Levels 1–4)',
+            description: 'Computer-based mock examinations and study guides for WSET wine certification.',
+            url: '/wset',
+            questionCount: wsetQuestions.length,
+          }),
+        ]}
       />
       <header className="page-header animate-fade-up">
         <Link to="/quiz" style={{ color: 'var(--clr-accent)', textDecoration: 'none', marginBottom: '1rem', display: 'inline-block' }}>
@@ -267,6 +301,29 @@ export default function WSETMockTestPage() {
               <li style={{ marginTop: '0.5rem', fontStyle: 'italic' }}>Available in Mumbai, Delhi, Bangalore, Goa</li>
             </ul>
           </div>
+        </div>
+      </section>
+
+      {/* WSET FAQ Section (AEO) */}
+      <section className="animate-fade-up" style={{ marginTop: '4rem' }} aria-labelledby="wset-faq-heading">
+        <h2 id="wset-faq-heading" style={{ fontFamily: 'var(--font-display)', marginBottom: '1.5rem' }}>
+          Frequently Asked Questions
+        </h2>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+          {WSET_FAQS.map((faq) => (
+            <details
+              key={faq.question}
+              className="detail-card"
+              style={{ padding: '1.1rem 1.35rem', cursor: 'pointer' }}
+            >
+              <summary style={{ fontWeight: 600, fontSize: '0.98rem', color: 'var(--clr-text)', listStyle: 'none' }}>
+                {faq.question}
+              </summary>
+              <p style={{ marginTop: '0.75rem', marginBottom: 0, color: 'var(--clr-text-muted)', lineHeight: 1.65, fontSize: '0.92rem' }}>
+                {faq.answer}
+              </p>
+            </details>
+          ))}
         </div>
       </section>
     </div>

@@ -1,12 +1,20 @@
 import React, { useState, useEffect } from 'react';
-import { initialStudentData } from './studentData';
+import { fetchUniversityData } from './studentData';
 import NotesEditor from './NotesEditor';
 import '../styles/student.css';
 import { Save, Plus, Trash2, Database, ChevronDown, ChevronRight, Edit3, BookOpen, Layers, FileEdit } from 'lucide-react';
 import SEO from '../components/SEO';
 
 const StudentAdmin = () => {
-  const [data, setData] = useState(initialStudentData);
+  const [data, setData] = useState({ universities: [], semesters: [], subjects: [] });
+  const [loadingData, setLoadingData] = useState(true);
+
+  useEffect(() => {
+    fetchUniversityData().then((loaded) => {
+      setData(loaded);
+      setLoadingData(false);
+    });
+  }, []);
   const [expandedUni, setExpandedUni] = useState(null);
   const [expandedSem, setExpandedSem] = useState(null);
   const [expandedSubject, setExpandedSubject] = useState(null); // which subject's units are visible

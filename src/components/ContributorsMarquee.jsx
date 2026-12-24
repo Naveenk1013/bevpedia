@@ -137,7 +137,7 @@ function ContributorCard({ person }) {
   );
 }
 
-export default function ContributorsMarquee() {
+export default function ContributorsMarquee({ showCta = true }) {
   // Duplicate the list for seamless infinite scrolling
   const doubled = [...ALL_PEOPLE, ...ALL_PEOPLE];
 
@@ -164,12 +164,14 @@ export default function ContributorsMarquee() {
         </div>
       </div>
 
-      <div className="contributors-cta">
-        <Link to="/about">
-          <Users size={16} />
-          Learn more about our team
-        </Link>
-      </div>
+      {showCta && (
+        <div className="contributors-cta">
+          <Link to="/about">
+            <Users size={16} />
+            Learn more about our team
+          </Link>
+        </div>
+      )}
     </section>
   );
 }

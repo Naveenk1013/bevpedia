@@ -1,72 +1,77 @@
-import { supabase } from '../../lib/supabaseClient';
+import { getBackend } from '../../lib/backendClient';
+
+const POLL_INTERVAL_MS = 3000;
 
 export const yapService = {
     // Group operations
     async getPublicGroups(category = null) {
-        let query = supabase
+        let query = getBackend()
             .from('groups')
-            .select('*, member_count:group_members(count)')
+            .select('id, name, description, category, created_by, is_public, max_members, created_at, member_count:group_members(count)')
             .eq('is_public', true);
-            
+
         if (category && category !== 'All') {
             query = query.eq('category', category);
         }
 
         const { data, error } = await query.order('created_at', { ascending: false });
         if (error) throw error;
-        // Supabase returns count as an object in v2 join syntax
         return data.map(g => ({ ...g, member_count: g.member_count?.[0]?.count || 0 }));
     },
 
     async createGroup(name, description, userId, isPublic = true, pin = null, category = 'Others') {
-        const { data, error } = await supabase
+        const { data, error } = await getBackend()
             .from('groups')
             .insert([{ name, description, created_by: userId, is_public: isPublic, pin, category }])
-            .select()
+            .select('id, name, description, category, created_by, is_public, max_members, created_at')
             .single();
         if (error) throw error;
-        
+
         // Auto-join the creator as admin
         await this.joinGroup(data.id, userId, 'admin');
         return data;
     },
 
     async updateGroupPrivacy(groupId, isPublic, pin) {
-        const { data, error } = await supabase
+        const updates = { is_public: isPublic };
+        if (pin !== null && pin !== undefined && pin !== '') {
+            updates.pin = pin;
+        }
+        const { data, error } = await getBackend()
             .from('groups')
-            .update({ is_public: isPublic, pin })
+            .update(updates)
             .eq('id', groupId)
-            .select()
+            .select('id, name, description, category, created_by, is_public, max_members, created_at')
             .single();
         if (error) throw error;
         return data;
     },
 
     async joinGroup(groupId, userId, role = 'member') {
-        const { error } = await supabase
+        const { error } = await getBackend()
             .from('group_members')
             .upsert([{ group_id: groupId, user_id: userId, role }], { onConflict: 'group_id,user_id' });
         if (error) throw error;
     },
 
     async updateGroup(groupId, name, description) {
-        const { data, error } = await supabase
+        const { data, error } = await getBackend()
             .from('groups')
             .update({ name, description })
             .eq('id', groupId)
-            .select()
+            .select('id, name, description, category, created_by, is_public, max_members, created_at')
             .single();
         if (error) throw error;
         return data;
     },
 
     async deleteGroup(groupId) {
-        const { data, error } = await supabase
+        const { data, error } = await getBackend()
             .from('groups')
             .delete()
             .eq('id', groupId)
-            .select();
-            
+            .select('id');
+
         if (error) throw error;
         if (!data || data.length === 0) {
             throw new Error("Lounge not found or you don't have permission to delete it.");
@@ -74,7 +79,7 @@ export const yapService = {
     },
 
     async getGroupMembers(groupId) {
-        const { data, error } = await supabase
+        const { data, error } = await getBackend()
             .from('group_members')
             .select(`
                 user_id,
@@ -88,7 +93,7 @@ export const yapService = {
     },
 
     async removeMember(groupId, userId) {
-        const { error } = await supabase
+        const { error } = await getBackend()
             .from('group_members')
             .delete()
             .eq('group_id', groupId)
@@ -97,20 +102,22 @@ export const yapService = {
     },
 
     async getUserGroups(userId) {
-        const { data, error } = await supabase
+        const { data, error } = await getBackend()
             .from('group_members')
-            .select('groups(*, member_count:group_members(count))')
+            .select('groups(id, name, description, category, created_by, is_public, max_members, created_at, member_count:group_members(count))')
             .eq('user_id', userId);
         if (error) throw error;
-        return data.map(m => ({ 
-            ...m.groups, 
-            member_count: m.groups.member_count?.[0]?.count || 0 
-        }));
+        return data
+            .filter(m => m.groups)
+            .map(m => ({
+                ...m.groups,
+                member_count: m.groups.member_count?.[0]?.count || 0
+            }));
     },
 
     // Messaging operations
     async getMessages(groupId, limit = 50) {
-        const { data, error } = await supabase
+        const { data, error } = await getBackend()
             .from('community_messages')
             .select(`
                 *,
@@ -124,7 +131,7 @@ export const yapService = {
     },
 
     async sendMessage(groupId, senderId, content) {
-        const { data, error } = await supabase
+        const { data, error } = await getBackend()
             .from('community_messages')
             .insert([{ group_id: groupId, sender_id: senderId, content }])
             .select(`
@@ -137,7 +144,7 @@ export const yapService = {
     },
 
     async getMessageById(messageId) {
-        const { data, error } = await supabase
+        const { data, error } = await getBackend()
             .from('community_messages')
             .select(`
                 *,
@@ -151,7 +158,7 @@ export const yapService = {
 
     // Session (Study Room) operations
     async getSessions() {
-        const { data, error } = await supabase
+        const { data, error } = await getBackend()
             .from('sessions')
             .select(`
                 *,
@@ -165,16 +172,15 @@ export const yapService = {
     },
 
     async joinSession(sessionId, userId) {
-        const { error } = await supabase
+        const { error } = await getBackend()
             .from('session_participants')
-            .insert([{ session_id: sessionId, user_id: userId }]);
+            .upsert([{ session_id: sessionId, user_id: userId }], { onConflict: 'session_id,user_id' });
         if (error) throw error;
     },
 
-
     // Private Messaging (1-on-1)
     async getPrivateMessages(userId, otherUserId, limit = 50) {
-        const { data, error } = await supabase
+        const { data, error } = await getBackend()
             .from('private_messages')
             .select(`
                 *,
@@ -188,7 +194,7 @@ export const yapService = {
     },
 
     async sendPrivateMessage(senderId, receiverId, content) {
-        const { data, error } = await supabase
+        const { data, error } = await getBackend()
             .from('private_messages')
             .insert([{ sender_id: senderId, receiver_id: receiverId, content }])
             .select(`
@@ -201,8 +207,7 @@ export const yapService = {
     },
 
     async getRecentConversations(userId) {
-        // This is a more complex query to get unique users we've chatted with
-        const { data, error } = await supabase
+        const { data, error } = await getBackend()
             .from('private_messages')
             .select(`
                 sender_id,
@@ -219,14 +224,13 @@ export const yapService = {
 
         if (error) throw error;
 
-        // Reduce to unique conversations
         const conversations = [];
         const seenUsers = new Set();
 
         data.forEach(msg => {
             const otherUser = msg.sender_id === userId ? msg.receiver : msg.sender;
             const otherUserId = msg.sender_id === userId ? msg.receiver_id : msg.sender_id;
-            
+
             if (!seenUsers.has(otherUserId)) {
                 seenUsers.add(otherUserId);
                 conversations.push({
@@ -241,133 +245,131 @@ export const yapService = {
         return conversations;
     },
 
-    subscribeToMessages(groupId, userProfile, onMessage, onDelete, onPresence, onTyping) {
-        const channel = supabase.channel(`group-${groupId}`);
-        
-        channel
-            .on('postgres_changes', {
-                event: 'INSERT',
-                schema: 'public',
-                table: 'community_messages',
-                filter: `group_id=eq.${groupId}`
-            }, (payload) => {
-                onMessage(payload.new);
-            })
-            .on('postgres_changes', {
-                event: 'DELETE',
-                schema: 'public',
-                table: 'community_messages',
-                filter: `group_id=eq.${groupId}`
-            }, (payload) => {
-                onDelete(payload.old.id);
-            })
-            .on('presence', { event: 'sync' }, () => {
-                const state = channel.presenceState();
-                const users = Object.values(state).flat().map(p => p.user);
-                onPresence(users);
-            })
-            .on('broadcast', { event: 'typing' }, (payload) => {
-                onTyping(payload.payload);
-            })
-            .subscribe(async (status) => {
-                if (status === 'SUBSCRIBED') {
-                    await channel.track({
-                        user: userProfile,
-                        online_at: new Date().toISOString(),
-                    });
+    /**
+     * Polling replacement for Supabase Realtime subscriptions.
+     * AWS Amplify Gen 3 does not provide managed WebSockets/realtime channels,
+     * so we poll for new/deleted messages every POLL_INTERVAL_MS while the chat is open.
+     */
+    subscribeToMessages(groupId, userProfile, onMessage, onDelete, onPresence) {
+        let knownIds = new Set();
+        let initialized = false;
+        let stopped = false;
+
+        if (onPresence && userProfile) onPresence([userProfile]);
+
+        const poll = async () => {
+            if (stopped) return;
+            try {
+                const latest = await this.getMessages(groupId);
+                if (stopped) return;
+                const currentIds = new Set(latest.map(m => m.id));
+
+                if (!initialized) {
+                    knownIds = currentIds;
+                    initialized = true;
+                    return;
                 }
-            });
 
-        return channel;
-    },
-
-    sendTyping(groupId, userId, fullName, isTyping, activeChannel = null) {
-        const channel = activeChannel || supabase.channel(`group-${groupId}`);
-        return channel.send({
-            type: 'broadcast',
-            event: 'typing',
-            payload: { userId, fullName, isTyping },
-        });
-    },
-
-    getSharedPrivateChannelId(userId1, userId2) {
-        return `private-${[userId1, userId2].sort().join('-')}`;
-    },
-
-    sendPrivateTyping(recipientId, userId, fullName, isTyping, activeChannel = null) {
-        const channelId = this.getSharedPrivateChannelId(userId, recipientId);
-        const channel = activeChannel || supabase.channel(channelId);
-        return channel.send({
-            type: 'broadcast',
-            event: 'typing',
-            payload: { userId, fullName, isTyping },
-        });
-    },
-
-    subscribeToPrivateMessages(userId, otherUserId, userProfile, onMessage, onDelete, onPresence, onTyping) {
-        const channelId = this.getSharedPrivateChannelId(userId, otherUserId);
-        const channel = supabase.channel(channelId);
-        
-        channel
-            .on('postgres_changes', {
-                event: 'INSERT',
-                schema: 'public',
-                table: 'private_messages',
-                filter: `receiver_id=eq.${userId}`
-            }, (payload) => {
-                onMessage(payload.new);
-            })
-            .on('postgres_changes', {
-                event: 'DELETE',
-                schema: 'public',
-                table: 'private_messages',
-                filter: `receiver_id=eq.${userId}`
-            }, (payload) => {
-                onDelete(payload.old.id);
-            })
-            .on('presence', { event: 'sync' }, () => {
-                const state = channel.presenceState();
-                const users = Object.values(state).flat().map(p => p.user);
-                onPresence(users);
-            })
-            .on('broadcast', { event: 'typing' }, (payload) => {
-                onTyping(payload.payload);
-            })
-            .subscribe(async (status) => {
-                if (status === 'SUBSCRIBED') {
-                    await channel.track({
-                        user: userProfile,
-                        online_at: new Date().toISOString(),
-                    });
+                for (const msg of latest) {
+                    if (!knownIds.has(msg.id)) {
+                        onMessage(msg);
+                    }
                 }
-            });
-        
-        return channel;
+                for (const oldId of knownIds) {
+                    if (!currentIds.has(oldId)) {
+                        onDelete(oldId);
+                    }
+                }
+                knownIds = currentIds;
+            } catch (err) {
+                console.warn('Message poll failed:', err.message);
+            }
+        };
+
+        poll();
+        const timer = setInterval(poll, POLL_INTERVAL_MS);
+
+        return {
+            unsubscribe() {
+                stopped = true;
+                clearInterval(timer);
+            }
+        };
+    },
+
+    sendTyping() {
+        // Typing indicators require WebSockets; no-op on Amplify Gen 3 polling mode.
+        return Promise.resolve();
+    },
+
+    sendPrivateTyping() {
+        // Typing indicators require WebSockets; no-op on Amplify Gen 3 polling mode.
+        return Promise.resolve();
+    },
+
+    subscribeToPrivateMessages(userId, otherUserId, userProfile, onMessage, onDelete, onPresence) {
+        let knownIds = new Set();
+        let initialized = false;
+        let stopped = false;
+
+        if (onPresence && userProfile) onPresence([userProfile]);
+
+        const poll = async () => {
+            if (stopped) return;
+            try {
+                const latest = await this.getPrivateMessages(userId, otherUserId);
+                if (stopped) return;
+                const currentIds = new Set(latest.map(m => m.id));
+
+                if (!initialized) {
+                    knownIds = currentIds;
+                    initialized = true;
+                    return;
+                }
+
+                for (const msg of latest) {
+                    if (!knownIds.has(msg.id)) {
+                        onMessage(msg);
+                    }
+                }
+                for (const oldId of knownIds) {
+                    if (!currentIds.has(oldId)) {
+                        onDelete(oldId);
+                    }
+                }
+                knownIds = currentIds;
+            } catch (err) {
+                console.warn('Private message poll failed:', err.message);
+            }
+        };
+
+        poll();
+        const timer = setInterval(poll, POLL_INTERVAL_MS);
+
+        return {
+            unsubscribe() {
+                stopped = true;
+                clearInterval(timer);
+            }
+        };
     },
 
     async deleteGroupMessage(messageId) {
-        const { error } = await supabase
+        const { error } = await getBackend()
             .from('community_messages')
             .delete()
             .eq('id', messageId);
-        
+
         if (error) throw error;
     },
 
-    // Note: getGroupMembers is defined once above (line 76) with the data shape
-    // that includes user_id, role, joined_at, and profiles join.
-    // The ChatPage uses a second call (line 367 originally) with 'role, user:profiles(*)'
-    // — we keep only the version used by ChatPage's member list here:
-    // Standardized getGroupMembers is defined above (line 76)
-
-
     async deletePrivateMessage(messageId, userId) {
-        const { data: msg, error: fetchErr } = await supabase
+        const { data: msg, error: fetchErr } = await getBackend()
             .from('private_messages')
             .select('sender_id, receiver_id')
             .eq('id', messageId)
             .single();
-            
+
         if (fetchErr || !msg) throw new Error("Message not found.");
 
         let updateData = {};
@@ -379,7 +381,7 @@ export const yapService = {
             throw new Error("Permission denied.");
         }
 
-        const { error } = await supabase
+        const { error } = await getBackend()
             .from('private_messages')
             .update(updateData)
             .eq('id', messageId);
@@ -388,17 +390,17 @@ export const yapService = {
     },
 
     async verifyLoungePin(groupId, pin) {
-        const { data, error } = await supabase
-            .from('groups')
-            .select('pin')
-            .eq('id', groupId)
-            .single();
+        // Uses server-side Postgres function so clients can never SELECT the stored PIN column.
+        const { data, error } = await getBackend().rpc('verify_lounge_pin', {
+            p_group_id: groupId,
+            p_pin: pin
+        });
         if (error) throw error;
-        return data.pin === pin;
+        return Boolean(data);
     },
 
     async sendSocialInvite(groupId, inviterId, inviteeId) {
-        const { data, error } = await supabase
+        const { data, error } = await getBackend()
             .from('invitations')
             .insert([{ group_id: groupId, inviter_id: inviterId, invitee_id: inviteeId }])
             .select()
@@ -408,9 +410,9 @@ export const yapService = {
     },
 
     async getInvitations(userId) {
-        const { data, error } = await supabase
+        const { data, error } = await getBackend()
             .from('invitations')
-            .select('*, group:groups(*), inviter:profiles!invitations_inviter_id_fkey(full_name, username)')
+            .select('*, group:groups(id, name, description, category, created_by, is_public, max_members, created_at), inviter:profiles!invitations_inviter_id_fkey(full_name, username)')
             .eq('invitee_id', userId)
             .eq('status', 'pending');
         if (error) throw error;
@@ -418,7 +420,7 @@ export const yapService = {
     },
 
     async respondToInvite(inviteId, status, groupId, userId) {
-        const { error } = await supabase
+        const { error } = await getBackend()
             .from('invitations')
             .update({ status })
             .eq('id', inviteId);
@@ -430,7 +432,7 @@ export const yapService = {
     },
 
     async getProfile(userId) {
-        const { data, error } = await supabase
+        const { data, error } = await getBackend()
             .from('profiles')
             .select('*')
             .eq('id', userId)
@@ -440,7 +442,7 @@ export const yapService = {
     },
 
     async updateProfile(userId, profileData) {
-        const { data, error } = await supabase
+        const { data, error } = await getBackend()
             .from('profiles')
             .update({
                 full_name: profileData.full_name,
@@ -461,7 +463,7 @@ export const yapService = {
 
     async searchUsers(query) {
         if (!query || query.length < 2) return [];
-        const { data, error } = await supabase
+        const { data, error } = await getBackend()
             .from('profiles')
             .select('*')
             .or(`username.ilike.%${query}%,full_name.ilike.%${query}%`)
@@ -470,14 +472,19 @@ export const yapService = {
         return data;
     },
 
-    async deleteAccount() {
-        const { error } = await supabase.rpc('delete_own_account');
+    async deleteAccount(userId) {
+        // Deletes the user's profile and cascades all app data (conversations, messages, groups, DMs, invites).
+        // Note: removing the auth."user" login record requires a server-side admin endpoint (createServerAdmin).
+        const { error } = await getBackend()
+            .from('profiles')
+            .delete()
+            .eq('id', userId);
         if (error) throw error;
         return true;
     },
 
     async clearGroupMessages(groupId) {
-        const { error } = await supabase
+        const { error } = await getBackend()
             .from('community_messages')
             .delete()
             .eq('group_id', groupId);
@@ -486,14 +493,13 @@ export const yapService = {
     },
 
     async clearPrivateChat(userId, otherUserId) {
-        // Mark all messages as deleted for the current user
-        const { error: senderErr } = await supabase
+        const { error: senderErr } = await getBackend()
             .from('private_messages')
             .update({ deleted_by_sender: true })
             .eq('sender_id', userId)
             .eq('receiver_id', otherUserId);
-            
-        const { error: receiverErr } = await supabase
+
+        const { error: receiverErr } = await getBackend()
             .from('private_messages')
             .update({ deleted_by_receiver: true })
             .eq('sender_id', otherUserId)

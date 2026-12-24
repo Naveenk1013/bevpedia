@@ -1,5 +1,30 @@
+# Bevpedia robots.txt — SEO & GEO crawl guidance
+
 User-agent: *
 Allow: /
 Disallow: /admin
 Disallow: /api
+Disallow: /yap/chat/
+Disallow: /yap/messages
+Disallow: /yap/profile
+Disallow: /yap/my-groups
+Disallow: /yap/sessions
+Disallow: /yap/user/
+
+# Explicitly allow reputable AI search & answer crawlers for GEO/AEO visibility
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: GPTBot
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
 Sitemap: https://bevpedia.in/sitemap.xml

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { supabase } from '../lib/supabaseClient';
+import { getBackend, notifyAuthChange, ensureProfile } from '../lib/backendClient';
 import { motion, AnimatePresence } from 'framer-motion';
 
 export default function AuthModal({ onClose }) {
@@ -15,17 +15,27 @@ export default function AuthModal({ onClose }) {
     setMessage('');
 
     try {
+      const backend = getBackend();
       if (isLogin) {
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
+        const { data, error } = await backend.auth.signIn.email({ email, password });
         if (error) throw error;
+        if (data?.user) await ensureProfile(data.user).catch(() => {});
+        notifyAuthChange(data?.session || { user: data?.user });
       } else {
-        const { error } = await supabase.auth.signUp({ email, password });
+        const name = email.split('@')[0];
+        const { data, error } = await backend.auth.signUp.email({ email, password, name });
         if (error) throw error;
-        setMessage('Registration successful! You can now log in.');
-        setIsLogin(true);
+        if (data?.session && data?.user) {
+          await ensureProfile(data.user, { full_name: name }).catch(() => {});
+          notifyAuthChange(data.session);
+          onClose();
+        } else {
+          setMessage('Registration successful! Please verify your email or sign in.');
+          setIsLogin(true);
+        }
       }
     } catch (error) {
-      setMessage(`Error: ${error.message}`);
+      setMessage(`Error: ${error.message || 'Authentication failed.'}`);
     } finally {
       setLoading(false);
     }
@@ -85,7 +95,7 @@ export default function AuthModal({ onClose }) {
                 type="password" required value={password} onChange={e => setPassword(e.target.value)}
                 style={{ width: '100%', padding: '0.8rem', borderRadius: '8px', border: '1px solid var(--clr-border)', background: 'rgba(255,255,255,0.05)', color: 'white', outline: 'none' }}
                 placeholder="••••••••"
-                minLength={6}
+                minLength={8}
               />
             </div>
             <button type="submit" disabled={loading} className="btn" style={{ width: '100%', padding: '1rem', marginTop: '0.5rem', background: 'var(--clr-accent)', color: 'black', fontWeight: 'bold' }}>

@@ -1,0 +1,36 @@
+# Bevpedia (Beverage Encyclopedia)
+
+> Bevpedia (https://bevpedia.in) is a free, open educational encyclopedia and hospitality learning platform designed for hotel management students, bartenders, sommeliers, WSET candidates, NCHMCT JEE/NHTET aspirants, and hospitality faculty in India and worldwide.
+
+## Core Encyclopedia
+- [Cocktails & Mocktails](https://bevpedia.in/beverages): 150+ classic and modern cocktail and mocktail recipes with history, ingredients, glassware, garnish, and preparation methods.
+- [Spirits Encyclopedia](https://bevpedia.in/spirits): 60+ guides covering vodka, gin, rum, tequila, whisky, brandy, absinthe, and liqueurs with distillation and tasting notes.
+- [Wine Guide](https://bevpedia.in/wine): Red, white, rosé, sparkling, and fortified wines with grape varieties, origins, tasting profiles, and interactive wine region maps.
+- [Beer Guide](https://bevpedia.in/beer): Lagers, IPAs, stouts, wheat beers, Belgian styles, and sours with ABV, IBU, brewing origins, and food pairings.
+- [Bartending Techniques](https://bevpedia.in/techniques): 15 professional bar methods and step-by-step techniques.
+- [Beverage Glossary A–Z](https://bevpedia.in/glossary): 170+ essential bar, beverage, wine, and service terminology definitions.
+
+## Exams, Academics & Learning Tools
+- [Student Hub](https://bevpedia.in/students): University syllabi, semester-wise hospitality notes, and academic resources.
+- [NCHMCT JEE & NHTET Prep](https://bevpedia.in/nchmct): Study guidance, past papers, and CBT-style mock tests.
+- [WSET Mock Tests](https://bevpedia.in/wset): Practice mock examinations for WSET learners.
+- [Food Production Library](https://bevpedia.in/food-production): Practical culinary study material and learning resources.
+- [Practice Quiz](https://bevpedia.in/quiz): Interactive beverage knowledge quizzes.
+- [Scholar Notebook](https://bevpedia.in/notebook): Rich-text academic research and report drafting tool with export options.
+- [SATHI AI Assistant](https://bevpedia.in/sathi): Hospitality-focused AI study companion (hotel operations, F&B service, events, tourism).
+
+## About & Policies
+- [About the Creators](https://bevpedia.in/about): Founders, educators, and hospitality contributors behind Bevpedia.
+- [Sponsorship & Partners](https://bevpedia.in/sponsors): Partnership opportunities supporting open hospitality education.
+- [Privacy Policy](https://bevpedia.in/legal/privacy)
+- [Terms of Service](https://bevpedia.in/legal/terms)
+- [Cookie Policy](https://bevpedia.in/legal/cookies)
+- [Disclaimer & Responsible Drinking](https://bevpedia.in/legal/disclaimer)
+- [Copyright & DMCA](https://bevpedia.in/legal/copyright)
+- [Community Guidelines](https://bevpedia.in/legal/community-guidelines)
+
+## Sitemap & Citation Notes
+- Canonical sitemap: https://bevpedia.in/sitemap.xml
+- Language / Region: English (India, en-IN)
+- Independent academic resource; not officially affiliated with NCHMCT, NTA, or WSET.
+- Please cite content with attribution to Bevpedia (https://bevpedia.in).

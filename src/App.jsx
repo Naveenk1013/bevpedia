@@ -3,7 +3,7 @@ import { useState, useEffect, lazy, Suspense } from 'react';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import AuthModal from './components/AuthModal';
-import { supabase } from './lib/supabaseClient';
+import { getBackend, onAuthChange, notifyAuthChange, ensureProfile } from './lib/backendClient';
 import useEzoicRefresh from './hooks/useEzoicRefresh';
 const HomePage = lazy(() => import('./pages/HomePage'));
 const BeveragePage = lazy(() => import('./pages/BeveragePage'));
@@ -72,18 +72,49 @@ export default function App() {
   const [showAuthModal, setShowAuthModal] = useState(false);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setUser(session?.user || null);
+    let active = true;
+
+    const loadSession = async () => {
+      try {
+        const backend = getBackend();
+        const { data: { session } } = await backend.auth.getSession();
+        if (!active) return;
+        const currentUser = session?.user || null;
+        setUser(currentUser);
+        if (currentUser) {
+          ensureProfile(currentUser).catch((err) =>
+            console.error('Failed to ensure user profile:', err)
+          );
+        }
+      } catch (err) {
+        // Backend env vars may not be configured yet (e.g. before `local run` or deploy).
+        console.warn('Auth session check skipped:', err.message);
+        if (active) setUser(null);
+      } finally {
+        if (active) setAuthLoading(false);
+      }
+    };
+
+    loadSession();
+
+    const unsubscribe = onAuthChange((session) => {
+      const currentUser = session?.user || null;
+      setUser(currentUser);
       setAuthLoading(false);
+      if (session) {
+        setShowAuthModal(false);
+        if (currentUser) {
+          ensureProfile(currentUser).catch((err) =>
+            console.error('Failed to ensure user profile:', err)
+          );
+        }
+      }
     });
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUser(session?.user || null);
-      setAuthLoading(false);
-      if (session) setShowAuthModal(false);
-    });
-
-    return () => subscription.unsubscribe();
+    return () => {
+      active = false;
+      unsubscribe();
+    };
   }, []);
 
   useEffect(() => {
@@ -136,8 +167,9 @@ export default function App() {
             <Route path="/food-production" element={<FoodProductionPage />} />
             <Route path="/about" element={<AboutPage />} />
             <Route path="/legal" element={<LegalPage />} />
+            <Route path="/legal/:section" element={<LegalPage />} />
             <Route path="/sponsors" element={<SponsorshipPage />} />
-            <Route path="/sathi" element={<SathiPage user={user} onLoginClick={() => setShowAuthModal(true)} onLogout={() => supabase.auth.signOut()} />} />
+            <Route path="/sathi" element={<SathiPage user={user} onLoginClick={() => setShowAuthModal(true)} onLogout={async () => { await getBackend().auth.signOut(); notifyAuthChange(null); }} />} />
             
             {/* YAP Routes */}
             <Route path="/yap/login" element={<YapLoginPage />} />

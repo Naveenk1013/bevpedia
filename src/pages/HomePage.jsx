@@ -1,5 +1,5 @@
 import { useNavigate, Link } from 'react-router-dom';
-import { useState, useEffect, lazy, Suspense } from 'react';
+import { useState, useEffect } from 'react';
 import { 
   Martini, 
   CupSoda, 
@@ -23,7 +23,35 @@ import LightPillar from '../components/LightPillar';
 import ShinyText from '../components/ShinyText';
 import SEO from '../components/SEO';
 import EzoicAd from '../components/EzoicAd';
-const ContributorsMarquee = lazy(() => import('../components/ContributorsMarquee'));
+import { faqSchema } from '../schemas';
+
+const HOME_FAQS = [
+  {
+    question: 'What is Bevpedia (Beverage Encyclopedia)?',
+    answer:
+      'Bevpedia is a free, open educational platform for hotel management students, bartenders, sommeliers, and hospitality faculty. It covers 150+ cocktails and mocktails, 60+ spirits, wine, beer, bartending techniques, a 170+ term glossary, exam mock tests, and academic notes.',
+  },
+  {
+    question: 'Is Bevpedia useful for NCHMCT JEE, NHTET, and WSET preparation?',
+    answer:
+      'Yes. Bevpedia offers dedicated NCHMCT JEE and NHTET guidance with CBT-style practice mock tests, WSET mock tests, and structured hospitality notes. However, Bevpedia is an independent study aid and is not officially affiliated with NCHMCT, NTA, or WSET.',
+  },
+  {
+    question: 'How does SATHI AI help hospitality students and professionals?',
+    answer:
+      'SATHI (Smart Assistant for Tourism & Hospitality Innovation) is Bevpedia’s hospitality-focused AI study companion. It answers questions on hotel operations, food and beverage service, menu engineering, events, and tourism.',
+  },
+  {
+    question: 'Is Bevpedia free to use?',
+    answer:
+      'Yes. Core beverage guides, recipes, glossary definitions, exam preparation resources, and academic tools on Bevpedia are free to access for learners and educators.',
+  },
+  {
+    question: 'Who must be 18 or older to use Bevpedia?',
+    answer:
+      'Creating an account, joining the YAP Community, or consuming alcoholic beverage information for personal use requires meeting the legal age requirement in your jurisdiction (minimum 18 years old for Bevpedia accounts). Beverage content is strictly educational.',
+  },
+];
 
 const CATEGORY_CARDS = [
   { icon: Martini, name: 'Cocktails', path: '/beverages?cat=cocktail', count: '150+', colour: '#7c5cfc', desc: 'Classic & modern cocktail recipes' },
@@ -68,7 +96,8 @@ export default function HomePage() {
     <>
       <SEO 
         title="Home" 
-        description="The ultimate professional hospitality resource. Explore our comprehensive beverage encyclopedia, mock tests, and academic notes for WSET and hotel management."
+        description="The ultimate professional hospitality resource. Explore 150+ cocktails & mocktails, 60+ spirits, wine, beer, bar techniques, NCHMCT JEE/NHTET & WSET mock tests, and academic notes."
+        structuredData={faqSchema(HOME_FAQS)}
       />
       {/* ── Hero ── */}
       <section className="hero" style={{ position: 'relative', overflow: 'hidden' }}>
@@ -156,11 +185,6 @@ export default function HomePage() {
           </div>
         </Link>
       </section>
-
-      {/* ── Contributors Spotlight (Temporary) ── */}
-      <Suspense fallback={<div style={{ height: '200px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>Loading contributors...</div>}>
-        <ContributorsMarquee />
-      </Suspense>
 
       <section className="sponsorship-preview" style={{ 
         padding: '3rem 0 0 0', 
@@ -298,6 +322,31 @@ export default function HomePage() {
                 <button className="btn btn-outline" onClick={() => navigate('/quiz')}>Practice Quiz</button>
               </div>
             </div>
+          </div>
+        </section>
+
+        {/* ── FAQ Section (AEO / Featured Snippets) ── */}
+        <section className="section" style={{ paddingTop: 0 }} aria-labelledby="home-faq-heading">
+          <div className="section-header">
+            <div className="section-eyebrow">Quick Answers</div>
+            <h2 id="home-faq-heading" className="section-title">Frequently Asked Questions</h2>
+            <p className="section-subtitle">Key details about Bevpedia&rsquo;s guides, exam preparation tools, and hospitality community.</p>
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem', maxWidth: '860px', margin: '0 auto' }}>
+            {HOME_FAQS.map((faq) => (
+              <details
+                key={faq.question}
+                className="detail-card"
+                style={{ padding: '1.1rem 1.4rem', cursor: 'pointer' }}
+              >
+                <summary style={{ fontWeight: 600, fontSize: '0.98rem', color: 'var(--clr-text)', listStyle: 'none' }}>
+                  {faq.question}
+                </summary>
+                <p style={{ marginTop: '0.75rem', marginBottom: 0, color: 'var(--clr-text-muted)', lineHeight: 1.65, fontSize: '0.92rem' }}>
+                  {faq.answer}
+                </p>
+              </details>
+            ))}
           </div>
         </section>
       </div>

@@ -5,14 +5,14 @@
   "type": "module",
   "scripts": {
     "dev": "npm run generate-sitemap && vite",
-    "build": "npm run generate-sitemap && vite build",
+    "build": "npm run generate-sitemap && vite build && node scripts/prerender-meta.js",
     "preview": "vite preview",
     "generate-sitemap": "node scripts/generate-sitemap.js"
   },
   "dependencies": {
+    "@aws-amplifygen3/backend-client-js": "^1.0.0",
     "@react-three/drei": "^9.122.0",
     "@react-three/fiber": "^8.18.0",
-    "@supabase/supabase-js": "^2.101.1",
     "@tiptap/extension-character-count": "^3.21.0",
     "@tiptap/extension-color": "^3.21.0",
     "@tiptap/extension-highlight": "^3.21.0",
@@ -57,6 +57,7 @@
     "tsparticles-slim": "^2.12.0"
   },
   "devDependencies": {
+    "@aws-amplifygen3/adapter-nodejs": "^1.0.1",
     "@tailwindcss/postcss": "^4.2.1",
     "@types/react": "^18.2.0",
     "@types/react-dom": "^18.2.0",

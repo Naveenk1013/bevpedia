@@ -31,6 +31,30 @@ import {
 import { nchmct_jee_info, jee_questions } from '../data/nchmct_jee';
 import { nhtet_info, nhtet_questions, nhtet_subject_materials } from '../data/nhtet';
 import SEO from '../components/SEO';
+import { faqSchema, quizSchema } from '../schemas';
+
+const NCHMCT_FAQS = [
+  {
+    question: 'What is the difference between NCHMCT JEE and NHTET?',
+    answer:
+      'NCHMCT JEE (Joint Entrance Examination) is the national entrance exam for admission to B.Sc. in Hospitality & Hotel Administration across IHMs in India, while NHTET (National Hospitality Teachers Eligibility Test) qualifies candidates for Assistant Lecturer / Teaching Associate roles in NCHMCT-affiliated institutes.',
+  },
+  {
+    question: 'Are the NCHMCT JEE and NHTET CBT mock tests on Bevpedia free?',
+    answer:
+      'Yes. All study materials, previous year question banks, and simulated Computer-Based Test (CBT) mock exams on Bevpedia are completely free for students and hospitality aspirants.',
+  },
+  {
+    question: 'What subjects are covered in NCHMCT JEE preparation on Bevpedia?',
+    answer:
+      'Bevpedia covers core hospitality & entrance topics including Numerical Ability, Reasoning & Logical Deduction, General Knowledge & Current Affairs, English Language, Aptitude for Service Sector, Food Production, F&B Service, Front Office, and Housekeeping.',
+  },
+  {
+    question: 'Is Bevpedia officially affiliated with NCHMCT or NTA?',
+    answer:
+      'No. Bevpedia is an independent academic resource built by hospitality educators and is not officially affiliated with NCHMCT or the National Testing Agency (NTA). Always verify official dates and notifications on the governing body portals.',
+  },
+];
 
 const SUBJECT_ICON_MAP = {
   '📚': Library,
@@ -715,6 +739,15 @@ const NCHMCTPage = () => {
       <SEO 
         title={`${selectedExam ? selectedExam.toUpperCase() : 'NCHMCT'} Professional Academic Hub`}
         description="The definitive study portal for hotel management aspirants. Access comprehensive NCHMCT JEE and NHTET resources, including previous year papers, study guides, and simulated CBT mock exams."
+        breadcrumbs={[{ name: 'NCHMCT JEE & NHTET', item: '/nchmct' }]}
+        structuredData={[
+          faqSchema(NCHMCT_FAQS),
+          quizSchema({
+            name: 'NCHMCT JEE & NHTET CBT Mock Tests',
+            description: 'Simulated computer-based mock examinations and question banks for hotel management aspirants.',
+            url: '/nchmct',
+          }),
+        ]}
       />
       <AnimatePresence mode="wait">
         {phase === 'select-exam' && renderSelection()}
@@ -722,6 +755,40 @@ const NCHMCTPage = () => {
         {phase === 'mock-test' && renderCBT()}
         {phase === 'results' && renderResults()}
       </AnimatePresence>
+
+      {phase === 'select-exam' && (
+        <section className="container" style={{ maxWidth: '900px', padding: '0 1.5rem 4rem' }} aria-labelledby="nchmct-faq-heading">
+          <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
+            <h2 id="nchmct-faq-heading" style={{ fontFamily: 'var(--font-display)', fontSize: '1.9rem', marginBottom: '0.5rem' }}>
+              Frequently Asked Questions
+            </h2>
+            <p style={{ color: '#94a3b8', fontSize: '0.95rem' }}>
+              Quick answers on NCHMCT JEE, NHTET, and Bevpedia&rsquo;s free CBT mock tests.
+            </p>
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+            {NCHMCT_FAQS.map((faq) => (
+              <details
+                key={faq.question}
+                style={{
+                  background: 'rgba(255,255,255,0.03)',
+                  border: '1px solid rgba(255,255,255,0.08)',
+                  borderRadius: '14px',
+                  padding: '1.1rem 1.35rem',
+                  cursor: 'pointer',
+                }}
+              >
+                <summary style={{ fontWeight: 600, fontSize: '0.98rem', color: '#ffffff', listStyle: 'none' }}>
+                  {faq.question}
+                </summary>
+                <p style={{ marginTop: '0.75rem', marginBottom: 0, color: '#94a3b8', lineHeight: 1.65, fontSize: '0.92rem' }}>
+                  {faq.answer}
+                </p>
+              </details>
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 };

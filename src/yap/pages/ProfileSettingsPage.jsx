@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import YapLayout from '../components/YapLayout';
 import { yapService } from '../services/yapService';
-import { supabase } from '../../lib/supabaseClient';
+import { getBackend, notifyAuthChange } from '../../lib/backendClient';
 
 const ProfileSettingsPage = ({ user }) => {
     const navigate = useNavigate();
@@ -72,8 +72,9 @@ const ProfileSettingsPage = ({ user }) => {
 
         setIsDeleting(true);
         try {
-            await yapService.deleteAccount();
-            await supabase.auth.signOut();
+            await yapService.deleteAccount(user.id);
+            await getBackend().auth.signOut();
+            notifyAuthChange(null);
             navigate('/yap/login');
         } catch (err) {
             console.error("Purge failed:", err);
@@ -114,7 +115,8 @@ const ProfileSettingsPage = ({ user }) => {
                                 className="mobile-only btn-icon"
                                 style={{ background: 'rgba(224, 92, 92, 0.1)', color: '#e05c5c', borderRadius: '16px', border: '1px solid rgba(224, 92, 92, 0.2)' }}
                                 onClick={async () => {
-                                    await supabase.auth.signOut();
+                                    await getBackend().auth.signOut();
+                                    notifyAuthChange(null);
                                     navigate('/yap/login');
                                 }}
                             >

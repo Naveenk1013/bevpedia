@@ -3,7 +3,7 @@ import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { MessageSquare, Globe, Users, GraduationCap, LogOut, User, Menu, X, Home } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useSound } from '../utils/soundEngine';
-import { supabase } from '../../lib/supabaseClient';
+import { getBackend, notifyAuthChange } from '../../lib/backendClient';
 import '../../styles/yap.css';
 
 // Map routes to page titles
@@ -54,7 +54,8 @@ const YapLayout = ({ children, user }) => {
 
     const handleSignOut = async () => {
         playTick();
-        await supabase.auth.signOut();
+        await getBackend().auth.signOut();
+        notifyAuthChange(null);
         navigate('/yap/login');
     };
 
