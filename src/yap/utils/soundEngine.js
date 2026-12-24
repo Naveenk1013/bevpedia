@@ -16,16 +16,16 @@ const getAudioContext = () => {
 export const useSound = (type = 'ui/click_1') => {
     
     // In case the browser suspends audio context until interaction
-    const ensureResumed = () => {
+    const ensureResumed = async () => {
         const ctx = getAudioContext();
         if (ctx && ctx.state === 'suspended') {
-            ctx.resume();
+            await ctx.resume().catch(() => {});
         }
         return ctx;
     };
 
-    const playClick = useCallback(() => {
-        const ctx = ensureResumed();
+    const playClick = useCallback(async () => {
+        const ctx = await ensureResumed();
         if (!ctx) return;
         try {
             const osc = ctx.createOscillator();
@@ -49,8 +49,8 @@ export const useSound = (type = 'ui/click_1') => {
         }
     }, []);
 
-    const playReceive = useCallback(() => {
-        const ctx = ensureResumed();
+    const playReceive = useCallback(async () => {
+        const ctx = await ensureResumed();
         if (!ctx) return;
         try {
             const osc = ctx.createOscillator();
@@ -82,13 +82,42 @@ export const useSound = (type = 'ui/click_1') => {
         }
     }, []);
 
+    const playSendTone = useCallback(async () => {
+        const ctx = await ensureResumed();
+        if (!ctx) return;
+        try {
+            const now = ctx.currentTime;
+            const osc = ctx.createOscillator();
+            const gainNode = ctx.createGain();
+
+            osc.connect(gainNode);
+            gainNode.connect(ctx.destination);
+
+            // Crisp ascending send pop (C5 -> G5 over 130ms)
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(523.25, now);
+            osc.frequency.exponentialRampToValueAtTime(783.99, now + 0.08);
+
+            gainNode.gain.setValueAtTime(0.001, now);
+            gainNode.gain.linearRampToValueAtTime(0.16, now + 0.015);
+            gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+
+            osc.start(now);
+            osc.stop(now + 0.15);
+        } catch (e) {
+            console.warn('Audio play restricted by browser:', e);
+        }
+    }, []);
+
     const play = useCallback(() => {
         if (type.includes('glass_ping')) {
             playReceive();
+        } else if (type.includes('send')) {
+            playSendTone();
         } else {
             playClick();
         }
-    }, [type, playClick, playReceive]);
+    }, [type, playClick, playReceive, playSendTone]);
 
     return { play };
 };

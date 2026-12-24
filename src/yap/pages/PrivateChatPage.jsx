@@ -25,7 +25,7 @@ const PrivateChatPage = ({ user }) => {
     const typingTimeoutRef = useRef(null);
     const lastTypingSentRef = useRef(0);
 
-    const { play: playSend } = useSound('ui/click_1');
+    const { play: playSend } = useSound('ui/send');
     const { play: playReceive } = useSound('notifications/glass_ping');
 
     const scrollToBottom = (behavior = "smooth") => {
