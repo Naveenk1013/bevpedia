@@ -260,7 +260,7 @@ export const yapService = {
             last_seen_at: new Date(now).toISOString(),
         };
         if (isTyping !== null) {
-            payload.typing_until = isTyping ? new Date(now + 4500).toISOString() : null;
+            payload.typing_until = isTyping ? new Date(now + 5500).toISOString() : null;
         }
         await getBackend()
             .from('chat_activity')
@@ -268,7 +268,7 @@ export const yapService = {
     },
 
     async fetchChatActivity(roomKey) {
-        const cutoff = new Date(Date.now() - 30000).toISOString();
+        const cutoff = new Date(Date.now() - 60000).toISOString();
         const { data, error } = await getBackend()
             .from('chat_activity')
             .select('user_id, display_name, typing_until, last_seen_at')

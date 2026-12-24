@@ -27,6 +27,7 @@ const ChatPage = ({ user }) => {
     const chatContainerRef = useRef(null);
     const channelRef = useRef(null);
     const typingTimeoutRef = useRef(null);
+    const lastTypingSentRef = useRef(0);
 
     const { play: playSend } = useSound('ui/click_1');
     const { play: playReceive } = useSound('notifications/glass_ping');
@@ -173,17 +174,20 @@ const ChatPage = ({ user }) => {
         setInput(val);
         
         const myName = currentUserProfile?.full_name || user.email?.split('@')[0] || 'Member';
+        const now = Date.now();
         
-        if (!typingTimeoutRef.current) {
+        if (val.trim() && now - lastTypingSentRef.current > 2000) {
+            lastTypingSentRef.current = now;
             yapService.sendTyping(groupId, user.id, myName, true, channelRef.current);
         }
 
         if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
         
         typingTimeoutRef.current = setTimeout(() => {
+            lastTypingSentRef.current = 0;
             yapService.sendTyping(groupId, user.id, myName, false, channelRef.current);
             typingTimeoutRef.current = null;
-        }, 2000);
+        }, 2500);
     };
 
     const handleClearChat = async () => {
