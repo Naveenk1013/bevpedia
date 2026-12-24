@@ -51,7 +51,11 @@ const ChatPage = ({ user }) => {
                 // Fetch messages, group info, and members
                 const [msgData, groupData, membersData, profileData] = await Promise.all([
                     yapService.getMessages(groupId),
-                    getBackend().from('groups').select('*, member_count:group_members(count)').eq('id', groupId).single(),
+                    getBackend()
+                        .from('groups')
+                        .select('id, name, description, category, created_by, is_public, max_members, created_at, member_count:group_members(count)')
+                        .eq('id', groupId)
+                        .single(),
                     yapService.getGroupMembers(groupId),
                     yapService.getProfile(user.id)
                 ]);
