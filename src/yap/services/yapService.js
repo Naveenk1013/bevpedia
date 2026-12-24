@@ -124,10 +124,10 @@ export const yapService = {
                 sender:profiles(full_name, avatar_url, chat_color)
             `)
             .eq('group_id', groupId)
-            .order('created_at', { ascending: true })
+            .order('created_at', { ascending: false })
             .limit(limit);
         if (error) throw error;
-        return data;
+        return (data || []).reverse();
     },
 
     async sendMessage(groupId, senderId, content) {
@@ -187,10 +187,10 @@ export const yapService = {
                 sender:profiles!private_messages_sender_id_fkey(full_name, avatar_url, chat_color)
             `)
             .or(`and(sender_id.eq.${userId},receiver_id.eq.${otherUserId},deleted_by_sender.eq.false),and(sender_id.eq.${otherUserId},receiver_id.eq.${userId},deleted_by_receiver.eq.false)`)
-            .order('created_at', { ascending: true })
+            .order('created_at', { ascending: false })
             .limit(limit);
         if (error) throw error;
-        return data;
+        return (data || []).reverse();
     },
 
     async sendPrivateMessage(senderId, receiverId, content) {
