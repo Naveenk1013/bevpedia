@@ -121,7 +121,7 @@ export const yapService = {
             .from('community_messages')
             .select(`
                 *,
-                sender:profiles(full_name, avatar_url)
+                sender:profiles(full_name, avatar_url, chat_color)
             `)
             .eq('group_id', groupId)
             .order('created_at', { ascending: true })
@@ -136,7 +136,7 @@ export const yapService = {
             .insert([{ group_id: groupId, sender_id: senderId, content }])
             .select(`
                 *,
-                sender:profiles(full_name, avatar_url)
+                sender:profiles(full_name, avatar_url, chat_color)
             `)
             .single();
         if (error) throw error;
@@ -148,7 +148,7 @@ export const yapService = {
             .from('community_messages')
             .select(`
                 *,
-                sender:profiles(full_name, avatar_url)
+                sender:profiles(full_name, avatar_url, chat_color)
             `)
             .eq('id', messageId)
             .single();
@@ -184,7 +184,7 @@ export const yapService = {
             .from('private_messages')
             .select(`
                 *,
-                sender:profiles!private_messages_sender_id_fkey(full_name, avatar_url)
+                sender:profiles!private_messages_sender_id_fkey(full_name, avatar_url, chat_color)
             `)
             .or(`and(sender_id.eq.${userId},receiver_id.eq.${otherUserId},deleted_by_sender.eq.false),and(sender_id.eq.${otherUserId},receiver_id.eq.${userId},deleted_by_receiver.eq.false)`)
             .order('created_at', { ascending: true })
@@ -199,7 +199,7 @@ export const yapService = {
             .insert([{ sender_id: senderId, receiver_id: receiverId, content }])
             .select(`
                 *,
-                sender:profiles!private_messages_sender_id_fkey(full_name, avatar_url)
+                sender:profiles!private_messages_sender_id_fkey(full_name, avatar_url, chat_color)
             `)
             .single();
         if (error) throw error;
@@ -537,6 +537,7 @@ export const yapService = {
                 is_public: profileData.is_public !== undefined ? profileData.is_public : true,
                 location: profileData.location,
                 company: profileData.company,
+                chat_color: profileData.chat_color || null,
                 updated_at: new Date().toISOString()
             })
             .eq('id', userId)
@@ -593,5 +594,24 @@ export const yapService = {
         if (senderErr) throw senderErr;
         if (receiverErr) throw receiverErr;
         return true;
+    },
+
+    async getIncomingDirectMessagesSince(userId, sinceIso) {
+        const { data, error } = await getBackend()
+            .from('private_messages')
+            .select(`
+                id,
+                sender_id,
+                content,
+                created_at,
+                sender:profiles!private_messages_sender_id_fkey(full_name, username)
+            `)
+            .eq('receiver_id', userId)
+            .eq('deleted_by_receiver', false)
+            .gt('created_at', sinceIso)
+            .order('created_at', { ascending: true })
+            .limit(10);
+        if (error) return [];
+        return data || [];
     }
 };

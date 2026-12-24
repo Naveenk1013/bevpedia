@@ -5,11 +5,37 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useSound } from '../utils/soundEngine';
 import { yapService } from '../services/yapService';
 
+const FALLBACK_COLORS = [
+    '#0084ff', '#7c5cfc', '#c9963a', '#30c88a',
+    '#e05c5c', '#ec4899', '#06b6d4', '#f59e0b'
+];
+
+function getUserBubbleColor(senderId, explicitColor) {
+    if (explicitColor && /^#[0-9a-fA-F]{6}$/.test(explicitColor)) return explicitColor;
+    if (!senderId) return null;
+    let hash = 0;
+    for (let i = 0; i < senderId.length; i++) {
+        hash = (hash * 31 + senderId.charCodeAt(i)) >>> 0;
+    }
+    return FALLBACK_COLORS[hash % FALLBACK_COLORS.length];
+}
+
+function getContrastTextColor(hex) {
+    if (!hex || !hex.startsWith('#') || hex.length !== 7) return '#ffffff';
+    const r = parseInt(hex.slice(1, 3), 16);
+    const g = parseInt(hex.slice(3, 5), 16);
+    const b = parseInt(hex.slice(5, 7), 16);
+    const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+    return luminance > 0.62 ? '#0b0b12' : '#ffffff';
+}
+
 const MessageBubble = ({ message, isMe, isAdmin, onDelete, currentUserId }) => {
     const navigate = useNavigate();
     const [isDeleting, setIsDeleting] = React.useState(false);
     const time = new Date(message.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     const { play } = useSound('ui/click_1');
+    const bubbleBg = getUserBubbleColor(message.sender_id, message.sender?.chat_color);
+    const bubbleText = bubbleBg ? getContrastTextColor(bubbleBg) : '#ffffff';
 
     const handleDelete = async (e) => {
         e.stopPropagation();
@@ -82,7 +108,13 @@ const MessageBubble = ({ message, isMe, isAdmin, onDelete, currentUserId }) => {
                 </div>
             )}
             <div className="message-content-wrapper" style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-                <div className="message-content" style={{ fontSize: 'clamp(0.85rem, 3.5vw, 0.95rem)' }}>
+                <div
+                    className="message-content"
+                    style={{
+                        fontSize: 'clamp(0.85rem, 3.5vw, 0.95rem)',
+                        ...(bubbleBg ? { background: bubbleBg, color: bubbleText } : {})
+                    }}
+                >
                     {message.content}
                 </div>
                 {(isMe || isAdmin) && (

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Send, Users, MessageSquare, Settings, Trash2 } from 'lucide-react';
+import { Send, Users, MessageSquare, Settings, Trash2, RefreshCw } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useSound } from '../utils/soundEngine';
 import YapLayout from '../components/YapLayout';
@@ -16,6 +16,7 @@ const ChatPage = ({ user }) => {
     const [group, setGroup] = useState(null);
     const [input, setInput] = useState("");
     const [loading, setLoading] = useState(true);
+    const [refreshing, setRefreshing] = useState(false);
     const [typingUsers, setTypingUsers] = useState({});
     const [activeUsers, setActiveUsers] = useState([]);
     const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -152,8 +153,9 @@ const ChatPage = ({ user }) => {
             sender_id: user.id,
             created_at: new Date().toISOString(),
             sender: {
-                full_name: user.user_metadata?.full_name || user.email?.split('@')[0] || 'Me',
-                avatar_url: user.user_metadata?.avatar_url || null
+                full_name: currentUserProfile?.full_name || user.email?.split('@')[0] || 'Me',
+                avatar_url: currentUserProfile?.avatar_url || null,
+                chat_color: currentUserProfile?.chat_color || null
             }
         };
         
@@ -188,6 +190,25 @@ const ChatPage = ({ user }) => {
             yapService.sendTyping(groupId, user.id, myName, false, channelRef.current);
             typingTimeoutRef.current = null;
         }, 2500);
+    };
+
+    const handleRefresh = async () => {
+        if (refreshing) return;
+        setRefreshing(true);
+        playSend();
+        try {
+            const [msgData, membersData] = await Promise.all([
+                yapService.getMessages(groupId),
+                yapService.getGroupMembers(groupId)
+            ]);
+            setMessages(msgData);
+            if (membersData) setGroupMembers(membersData);
+            setTimeout(() => scrollToBottom(), 50);
+        } catch (err) {
+            console.error("Refresh failed:", err);
+        } finally {
+            setRefreshing(false);
+        }
     };
 
     const handleClearChat = async () => {
@@ -238,6 +259,15 @@ const ChatPage = ({ user }) => {
                         </div>
                     </div>
                     <div className="chat-header-actions">
+                         <motion.button 
+                            whileTap={{ scale: 0.9 }}
+                            className="btn-icon" 
+                            onClick={handleRefresh}
+                            title="Refresh Messages"
+                            aria-label="Refresh Messages"
+                         >
+                            <RefreshCw size={17} style={refreshing ? { animation: 'spin 0.8s linear infinite' } : undefined} />
+                         </motion.button>
                          <motion.button 
                             whileTap={{ scale: 0.9 }}
                             className="btn-icon" 

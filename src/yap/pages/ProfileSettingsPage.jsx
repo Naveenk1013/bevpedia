@@ -15,7 +15,8 @@ const ProfileSettingsPage = ({ user }) => {
         avatar_url: '',
         is_public: true,
         location: '',
-        company: ''
+        company: '',
+        chat_color: ''
     });
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
@@ -36,7 +37,8 @@ const ProfileSettingsPage = ({ user }) => {
                     avatar_url: data.avatar_url || '',
                     is_public: data.is_public !== undefined ? data.is_public : true,
                     location: data.location || '',
-                    company: data.company || ''
+                    company: data.company || '',
+                    chat_color: data.chat_color || ''
                 });
             } catch (err) {
                 console.error("Failed to load profile:", err);
@@ -213,6 +215,49 @@ const ProfileSettingsPage = ({ user }) => {
                                                         placeholder="e.g. chef_johnson"
                                                         required
                                                     />
+                                                </div>
+
+                                                <div style={{ width: '100%' }}>
+                                                    <label style={{ display: 'block', color: 'var(--clr-accent)', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '2px', marginBottom: '10px', opacity: 0.8 }}>Chat Bubble Color</label>
+                                                    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '10px', marginBottom: '12px' }}>
+                                                        {['#0084ff', '#7c5cfc', '#c9963a', '#30c88a', '#e05c5c', '#ec4899', '#06b6d4', '#f59e0b'].map((hex) => (
+                                                            <button
+                                                                key={hex}
+                                                                type="button"
+                                                                onClick={() => setProfile(prev => ({ ...prev, chat_color: hex }))}
+                                                                aria-label={`Select color ${hex}`}
+                                                                style={{
+                                                                    width: 30,
+                                                                    height: 30,
+                                                                    borderRadius: '50%',
+                                                                    background: hex,
+                                                                    border: profile.chat_color === hex ? '3px solid #fff' : '2px solid rgba(255,255,255,0.18)',
+                                                                    cursor: 'pointer',
+                                                                    transform: profile.chat_color === hex ? 'scale(1.12)' : 'scale(1)',
+                                                                    transition: 'transform 0.15s ease'
+                                                                }}
+                                                            />
+                                                        ))}
+                                                        <input
+                                                            type="color"
+                                                            value={profile.chat_color || '#0084ff'}
+                                                            onChange={(e) => setProfile(prev => ({ ...prev, chat_color: e.target.value }))}
+                                                            title="Pick custom bubble color"
+                                                            style={{ width: 34, height: 34, padding: 0, border: 'none', background: 'transparent', cursor: 'pointer' }}
+                                                        />
+                                                        {profile.chat_color && (
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => setProfile(prev => ({ ...prev, chat_color: '' }))}
+                                                                style={{ background: 'rgba(255,255,255,0.06)', color: 'rgba(255,255,255,0.75)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: '999px', padding: '4px 12px', fontSize: '0.75rem', cursor: 'pointer' }}
+                                                            >
+                                                                Auto
+                                                            </button>
+                                                        )}
+                                                    </div>
+                                                    <div style={{ display: 'inline-block', padding: '10px 16px', borderRadius: '18px 18px 4px 18px', background: profile.chat_color || 'var(--yap-messenger-blue)', color: '#fff', fontSize: '0.88rem', fontWeight: 500 }}>
+                                                        Preview: Cheers from the bar! 🍸
+                                                    </div>
                                                 </div>
                                             </div>
                                         </motion.div>

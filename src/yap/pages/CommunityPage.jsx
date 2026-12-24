@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Globe, Users, GraduationCap, MessageSquare, Coffee, Wine, GlassWater, Hotel, Check, X, Bell, Plus, Search, LayoutGrid, List, Rows3 } from 'lucide-react';
+import { Globe, Users, GraduationCap, MessageSquare, Coffee, Wine, GlassWater, Hotel, Check, X, Bell, Plus, Search, LayoutGrid, List, Rows3, RefreshCw } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useSound } from '../utils/soundEngine';
 import YapLayout from '../components/YapLayout';
@@ -43,6 +43,7 @@ const CommunityPage = ({ user }) => {
     const [groups, setGroups] = useState([]);
     const [invitations, setInvitations] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [refreshing, setRefreshing] = useState(false);
     const [showCreateModal, setShowCreateModal] = useState(false);
     const [selectedCategory, setSelectedCategory] = useState('All');
     const [searchTerm, setSearchTerm] = useState("");
@@ -123,6 +124,24 @@ const CommunityPage = ({ user }) => {
         }
     };
 
+    const handleRefresh = async () => {
+        if (refreshing) return;
+        play();
+        setRefreshing(true);
+        try {
+            const [groupData, inviteData] = await Promise.all([
+                yapService.getPublicGroups(),
+                user ? yapService.getInvitations(user.id) : []
+            ]);
+            setGroups(groupData);
+            setInvitations(inviteData || []);
+        } catch (err) {
+            console.error("Refresh community failed:", err);
+        } finally {
+            setRefreshing(false);
+        }
+    };
+
     const handleInviteAction = async (invite, status) => {
         try {
             await yapService.respondToInvite(invite.id, status, invite.group_id, user.id);
@@ -150,14 +169,26 @@ const CommunityPage = ({ user }) => {
                             <h1>Network</h1>
                             <p className="header-subtitle">{filteredGroups.length} active hospitality lounges</p>
                         </div>
-                        <motion.button 
-                            whileTap={{ scale: 0.9 }}
-                            onClick={() => setShowCreateModal(true)}
-                            className="btn-icon mobile-only"
-                            style={{ background: 'var(--clr-accent)', color: '#000', borderRadius: '14px', width: 44, height: 44, boxShadow: '0 4px 12px rgba(201, 150, 58, 0.3)' }}
-                        >
-                            <Plus size={24} />
-                        </motion.button>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                            <motion.button
+                                whileTap={{ scale: 0.9 }}
+                                onClick={handleRefresh}
+                                className="btn-icon"
+                                title="Refresh Lounges"
+                                aria-label="Refresh Lounges"
+                                style={{ background: 'rgba(255,255,255,0.06)', borderRadius: '14px', width: 42, height: 42 }}
+                            >
+                                <RefreshCw size={18} style={refreshing ? { animation: 'spin 0.8s linear infinite' } : undefined} />
+                            </motion.button>
+                            <motion.button 
+                                whileTap={{ scale: 0.9 }}
+                                onClick={() => setShowCreateModal(true)}
+                                className="btn-icon mobile-only"
+                                style={{ background: 'var(--clr-accent)', color: '#000', borderRadius: '14px', width: 44, height: 44, boxShadow: '0 4px 12px rgba(201, 150, 58, 0.3)' }}
+                            >
+                                <Plus size={24} />
+                            </motion.button>
+                        </div>
                     </div>
 
                     {/* Persistent Controls — search + categories + view switcher */}

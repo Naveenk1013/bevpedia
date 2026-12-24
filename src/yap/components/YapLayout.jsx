@@ -1,9 +1,10 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { NavLink, useNavigate, useLocation } from 'react-router-dom';
-import { MessageSquare, Globe, Users, GraduationCap, LogOut, User, Menu, X, Home } from 'lucide-react';
+import { MessageSquare, Globe, Users, GraduationCap, LogOut, User, Menu, X, Home, Bell, BellOff } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useSound } from '../utils/soundEngine';
 import { getBackend, notifyAuthChange } from '../../lib/backendClient';
+import { yapService } from '../services/yapService';
 import '../../styles/yap.css';
 
 // Map routes to page titles
@@ -21,7 +22,104 @@ const YapLayout = ({ children, user }) => {
     const navigate = useNavigate();
     const location = useLocation();
     const { play: playTick } = useSound('ui/click_1');
+    const { play: playPing } = useSound('notifications/glass_ping');
     const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+    const [unreadCount, setUnreadCount] = useState(0);
+    const [notifEnabled, setNotifEnabled] = useState(() => {
+        if (typeof window === 'undefined') return false;
+        return localStorage.getItem('yap_notifications_enabled') === 'true' &&
+            ('Notification' in window ? Notification.permission === 'granted' : true);
+    });
+    const lastCheckRef = useRef(new Date().toISOString());
+    const notifiedIdsRef = useRef(new Set());
+
+    // Clear unread badge when user visits Direct Messages
+    useEffect(() => {
+        if (location.pathname.startsWith('/yap/messages')) {
+            setUnreadCount(0);
+        }
+    }, [location.pathname]);
+
+    // Poll for incoming DMs while signed into YAP
+    useEffect(() => {
+        if (!user?.id) return;
+        let stopped = false;
+
+        const checkIncoming = async () => {
+            if (stopped) return;
+            try {
+                const incoming = await yapService.getIncomingDirectMessagesSince(user.id, lastCheckRef.current);
+                if (stopped || !incoming.length) return;
+
+                lastCheckRef.current = incoming[incoming.length - 1].created_at;
+
+                for (const msg of incoming) {
+                    if (notifiedIdsRef.current.has(msg.id)) continue;
+                    notifiedIdsRef.current.add(msg.id);
+
+                    const viewingSameChat = location.pathname === `/yap/messages/${msg.sender_id}` && !document.hidden;
+                    if (viewingSameChat) continue;
+
+                    setUnreadCount((c) => c + 1);
+                    playPing();
+
+                    if (notifEnabled && 'Notification' in window && Notification.permission === 'granted') {
+                        const senderName = msg.sender?.full_name || (msg.sender?.username ? `@${msg.sender.username}` : 'YAP Member');
+                        const n = new Notification(`New message from ${senderName}`, {
+                            body: msg.content?.slice(0, 100) || 'Sent you a message',
+                            icon: '/logo.png',
+                            tag: `yap-dm-${msg.sender_id}`
+                        });
+                        n.onclick = () => {
+                            window.focus();
+                            navigate(`/yap/messages/${msg.sender_id}`);
+                            n.close();
+                        };
+                    }
+                }
+            } catch {
+                // Ignore transient polling errors
+            }
+        };
+
+        const timer = setInterval(checkIncoming, 6000);
+        return () => {
+            stopped = true;
+            clearInterval(timer);
+        };
+    }, [user?.id, notifEnabled, location.pathname, navigate, playPing]);
+
+    const handleToggleNotifications = async () => {
+        playTick();
+        if (notifEnabled) {
+            setNotifEnabled(false);
+            localStorage.setItem('yap_notifications_enabled', 'false');
+            return;
+        }
+        if (!('Notification' in window)) {
+            setNotifEnabled(true);
+            localStorage.setItem('yap_notifications_enabled', 'true');
+            return;
+        }
+        if (Notification.permission === 'granted') {
+            setNotifEnabled(true);
+            localStorage.setItem('yap_notifications_enabled', 'true');
+            return;
+        }
+        if (Notification.permission === 'denied') {
+            alert('Notifications are blocked in your browser settings. Please allow notifications for this site to enable them.');
+            return;
+        }
+        const permission = await Notification.requestPermission();
+        if (permission === 'granted') {
+            setNotifEnabled(true);
+            localStorage.setItem('yap_notifications_enabled', 'true');
+            new Notification('YAP Notifications Enabled', {
+                body: 'You will be notified when someone texts you on Bevpedia YAP.',
+                icon: '/logo.png'
+            });
+        }
+    };
 
     // Lock body scroll for YAP route
     useEffect(() => {
@@ -82,11 +180,27 @@ const YapLayout = ({ children, user }) => {
                             className={({ isActive }) => isActive ? "yap-nav-item active" : "yap-nav-item"}
                         >
                             <item.icon className="icon" size={24} />
-                            <span>{item.label}</span>
+                            <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                {item.label}
+                                {item.path === '/yap/messages' && unreadCount > 0 && (
+                                    <span style={{ background: '#e05c5c', color: '#fff', fontSize: '0.68rem', fontWeight: 700, padding: '1px 7px', borderRadius: '999px' }}>
+                                        {unreadCount}
+                                    </span>
+                                )}
+                            </span>
                         </NavLink>
                     ))}
 
                     <div style={{ marginTop: 'auto', paddingTop: '20px' }}>
+                        <button
+                            className="yap-nav-item"
+                            style={{ background: 'transparent', border: 'none', width: '100%', cursor: 'pointer' }}
+                            onClick={handleToggleNotifications}
+                            title={notifEnabled ? 'Disable message notifications' : 'Enable message notifications'}
+                        >
+                            {notifEnabled ? <Bell className="icon" size={22} color="var(--clr-accent)" /> : <BellOff className="icon" size={22} color="#666" />}
+                            <span>{notifEnabled ? 'Alerts On' : 'Enable Alerts'}</span>
+                        </button>
                         <button
                             className="yap-nav-item"
                             style={{ background: 'transparent', border: 'none', width: '100%', cursor: 'pointer' }}
@@ -169,11 +283,22 @@ const YapLayout = ({ children, user }) => {
                             className={({ isActive }) => `yap-drawer-nav-item ${isActive ? 'active' : ''}`}
                         >
                             <item.icon className="icon" size={22} />
-                            <span>{item.label}</span>
+                            <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                {item.label}
+                                {item.path === '/yap/messages' && unreadCount > 0 && (
+                                    <span style={{ background: '#e05c5c', color: '#fff', fontSize: '0.7rem', fontWeight: 700, padding: '1px 7px', borderRadius: '999px' }}>
+                                        {unreadCount}
+                                    </span>
+                                )}
+                            </span>
                         </NavLink>
                     ))}
 
                     <div style={{ marginTop: 'auto', paddingTop: '16px', borderTop: '1px solid rgba(255,255,255,0.04)' }}>
+                        <button className="yap-drawer-nav-item" onClick={handleToggleNotifications}>
+                            {notifEnabled ? <Bell className="icon" size={22} color="var(--clr-accent)" /> : <BellOff className="icon" size={22} color="#666" />}
+                            <span>{notifEnabled ? 'Notifications On' : 'Enable Notifications'}</span>
+                        </button>
                         <button className="yap-drawer-nav-item" onClick={handleSignOut}>
                             <LogOut className="icon" size={22} color="#666" />
                             <span>Sign Out</span>

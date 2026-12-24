@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Send, User, ChevronLeft, Trash2 } from 'lucide-react';
+import { Send, User, ChevronLeft, Trash2, RefreshCw } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useSound } from '../utils/soundEngine';
 import YapLayout from '../components/YapLayout';
@@ -15,6 +15,7 @@ const PrivateChatPage = ({ user }) => {
     const [currentUserProfile, setCurrentUserProfile] = useState(null);
     const [input, setInput] = useState("");
     const [loading, setLoading] = useState(true);
+    const [refreshing, setRefreshing] = useState(false);
     const [isOnline, setIsOnline] = useState(false);
     const [isTyping, setIsTyping] = useState(false);
     const [showClearConfirm, setShowClearConfirm] = useState(false);
@@ -126,8 +127,9 @@ const PrivateChatPage = ({ user }) => {
             receiver_id: otherUserId,
             created_at: new Date().toISOString(),
             sender: {
-                full_name: user.email?.split('@')[0] || 'Me',
-                avatar_url: null
+                full_name: currentUserProfile?.full_name || user.email?.split('@')[0] || 'Me',
+                avatar_url: currentUserProfile?.avatar_url || null,
+                chat_color: currentUserProfile?.chat_color || null
             }
         };
 
@@ -162,6 +164,21 @@ const PrivateChatPage = ({ user }) => {
             yapService.sendPrivateTyping(otherUserId, user.id, myName, false, channelRef.current);
             typingTimeoutRef.current = null;
         }, 2500);
+    };
+
+    const handleRefresh = async () => {
+        if (refreshing) return;
+        setRefreshing(true);
+        playSend();
+        try {
+            const msgData = await yapService.getPrivateMessages(user.id, otherUserId);
+            setMessages(msgData);
+            setTimeout(() => scrollToBottom(), 50);
+        } catch (err) {
+            console.error("Private refresh failed:", err);
+        } finally {
+            setRefreshing(false);
+        }
     };
 
     const handleClearChat = async () => {
@@ -224,6 +241,15 @@ const PrivateChatPage = ({ user }) => {
                         </div>
                     </div>
                     <div className="chat-header-actions">
+                        <motion.button 
+                            whileTap={{ scale: 0.9 }}
+                            className="btn-icon" 
+                            onClick={handleRefresh}
+                            title="Refresh Messages"
+                            aria-label="Refresh Messages"
+                        >
+                            <RefreshCw size={17} style={refreshing ? { animation: 'spin 0.8s linear infinite' } : undefined} />
+                        </motion.button>
                         <motion.button 
                             whileTap={{ scale: 0.9 }}
                             className="btn-icon" 
