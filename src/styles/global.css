@@ -735,7 +735,7 @@ p { color: var(--clr-text); }
   align-items: center;
   justify-content: center;
   text-align: center;
-  padding: var(--space-2xl) var(--space-lg);
+  padding: var(--space-2xl) var(--space-lg) 5.5rem;
   position: relative;
   overflow: hidden;
 }
@@ -1672,8 +1672,13 @@ p { color: var(--clr-text); }
 }
 
 @media (max-width: 768px) {
+  .hero {
+    padding: var(--space-xl) var(--space-md) 4.5rem;
+  }
+  .hero-stats {
+    gap: var(--space-lg);
+  }
   .hero-marquee-wrapper {
-    margin-bottom: 1.5rem;
     padding: 0.5rem 0;
   }
   .hero-marquee-item {

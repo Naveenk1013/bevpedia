@@ -44,7 +44,7 @@ const SEO = ({
 
   const fullDescription =
     description ||
-    'Master spirits, wine, beer, cocktails, and professional bar techniques. Comprehensive guides for hospitality students and professionals.';
+    'Free forever for all students and educators — a one-of-a-kind hospitality platform with no payments, no subscriptions, no clickbait, and no hidden ads (only one single designated sponsored spot).';
 
   const fullKeywords =
     keywords ||

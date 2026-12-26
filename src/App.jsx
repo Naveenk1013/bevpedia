@@ -133,6 +133,13 @@ export default function App() {
   const isFavourite = (id) => favourites.includes(id);
 
   const location = useLocation();
+
+  useEffect(() => {
+    if (!location.hash) {
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    }
+  }, [location.pathname, location.hash]);
+
   const isSpecialPage = location.pathname === '/sathi' || location.pathname.startsWith('/yap') || location.pathname.startsWith('/students/iks');
   const isFixedLayout = location.pathname === '/sathi' || location.pathname.startsWith('/yap');
 

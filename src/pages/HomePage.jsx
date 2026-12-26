@@ -44,7 +44,7 @@ const HOME_FAQS = [
   {
     question: 'Is Bevpedia free to use?',
     answer:
-      'Yes. Core beverage guides, recipes, glossary definitions, exam preparation resources, and academic tools on Bevpedia are free to access for learners and educators.',
+      'Yes — Bevpedia is free forever for all students and educators. There are no payments, no subscriptions, no annoying clickbait, and no hidden ads (only a single designated sponsored ad placement).',
   },
   {
     question: 'Who must be 18 or older to use Bevpedia?',
@@ -56,11 +56,11 @@ const HOME_FAQS = [
 const CATEGORY_CARDS = [
   { icon: Martini, name: 'Cocktails', path: '/beverages?cat=cocktail', count: '150+', colour: '#7c5cfc', desc: 'Classic & modern cocktail recipes' },
   { icon: CupSoda, name: 'Mocktails', path: '/beverages?cat=mocktail', count: '20+', colour: '#30c88a', desc: 'Non-alcoholic beverages' },
-  { icon: Droplets, name: 'Spirits', path: '/spirits', count: '20+', colour: '#c9963a', desc: 'Vodka, gin, rum, whisky & more' },
+  { icon: Droplets, name: 'Spirits', path: '/spirits', count: '60+', colour: '#c9963a', desc: 'Vodka, gin, rum, whisky & more' },
   { icon: Wine, name: 'Wine', path: '/wine', count: '15+', colour: '#c0407a', desc: 'Red, white, rosé, sparkling, fortified' },
   { icon: Beer, name: 'Beer', path: '/beer', count: '12+', colour: '#d97b30', desc: 'Ales, lagers, stouts, IPAs & sours' },
   { icon: ChefHat, name: 'Techniques', path: '/techniques', count: '15', colour: '#3a9fd6', desc: 'Professional bartending methods' },
-  { icon: BookText, name: 'Glossary', path: '/glossary', count: '80+', colour: '#8891a4', desc: 'A–Z bar & beverage terminology' },
+  { icon: BookText, name: 'Glossary', path: '/glossary', count: '170+', colour: '#8891a4', desc: 'A–Z bar & beverage terminology' },
   { icon: 'https://nchm.gov.in/themes/nchmct/images/logo.png', name: 'NCHMCT', path: '/nchmct', count: 'JEE/NHTET', colour: '#30c88a', desc: 'Academic guidance & mock testing' },
   { icon: Library, name: 'Student Hub', path: '/students', count: 'New', colour: '#c9963a', desc: 'Global syllabus & academic notes' },
   { icon: FoodIcon, name: 'Food Production', path: '/food-production', count: 'Library', colour: '#f59e0b', desc: 'Practical video gallery & study material' },
@@ -96,7 +96,7 @@ export default function HomePage() {
     <>
       <SEO 
         title="Home" 
-        description="The ultimate professional hospitality resource. Explore 150+ cocktails & mocktails, 60+ spirits, wine, beer, bar techniques, NCHMCT JEE/NHTET & WSET mock tests, and academic notes."
+        description="Free forever for all students and educators — a one-of-a-kind hospitality platform with no payments, no subscriptions, no clickbait, and no hidden ads (only one single designated sponsored spot). Explore 240+ beverages, bar techniques, NCHMCT JEE/NHTET & WSET mock tests, and academic notes."
         structuredData={faqSchema(HOME_FAQS)}
       />
       {/* ── Hero ── */}
@@ -152,9 +152,9 @@ export default function HomePage() {
         </div>
         <div className="hero-stats animate-fade-in" style={{ position: 'relative', zIndex: 2 }}>
           {[
-            { n: '130+', l: 'Beverages' },
-            { n: '20+', l: 'Categories' },
-            { n: '80+', l: 'Glossary Terms' },
+            { n: '240+', l: 'Beverages' },
+            { n: '25+', l: 'Categories' },
+            { n: '170+', l: 'Glossary Terms' },
             { n: '15', l: 'Techniques' },
           ].map(s => (
             <div key={s.l} className="hero-stat">
