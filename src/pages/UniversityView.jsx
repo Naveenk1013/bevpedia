@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { fetchStudentIndex } from '../Notes/studentData';
+import { fetchStudentIndex, fetchSemesterData } from '../Notes/studentData';
 import ThemeToggle from '../Notes/ThemeToggle';
 import '../styles/student.css';
 import { ArrowLeft, BookOpen, Layers, FileText, ExternalLink } from 'lucide-react';
@@ -24,14 +24,25 @@ const UniversityView = () => {
   const [selectedProgram, setSelectedProgram] = useState(null);
 
   useEffect(() => {
+    let active = true;
     const load = async () => {
       const result = await fetchStudentIndex();
-      setData(result);
+      let subjects = [];
+      if (uniId === 'uni_research') {
+        const [rpj, hotel] = await Promise.all([
+          fetchSemesterData('sem_research_rpj'),
+          fetchSemesterData('sem_research_hotel'),
+        ]);
+        subjects = [...(rpj.subjects || []), ...(hotel.subjects || [])];
+      }
+      if (!active) return;
+      setData({ ...result, subjects });
       const uni = result.universities.find(u => u.id === uniId);
       if (uni && uni.programs.length > 0) setSelectedProgram(uni.programs[0].id);
       setLoading(false);
     };
     load();
+    return () => { active = false; };
   }, [uniId]);
 
   if (loading || !data) {
@@ -118,7 +129,7 @@ const UniversityView = () => {
         {uniId === 'uni_research' ? (
           <>
             {semesters.map((sem, semIdx) => {
-              const semSubjects = data.subjects.filter(s => s.semesterId === sem.id);
+              const semSubjects = (data.subjects || []).filter(s => s.semesterId === sem.id);
               const isRPJ = sem.id === 'sem_research_rpj';
 
               return (
@@ -234,7 +245,7 @@ const UniversityView = () => {
               gap: '1rem'
             }}>
               {semesters.map((sem, idx) => {
-                const subjectCount = data.subjects.filter(s => s.semesterId === sem.id).length;
+                const subjectCount = (data.subjects || []).filter(s => s.semesterId === sem.id).length;
                 return (
                   <motion.div
                     key={sem.id}
@@ -248,7 +259,9 @@ const UniversityView = () => {
                     <Layers size={28} color={uni.themeColor} style={{ marginBottom: '0.75rem' }} />
                     <h3 style={{ fontSize: '1.15rem', marginBottom: '0.5rem' }}>{sem.title}</h3>
                     <span style={{ fontSize: '0.8rem', color: 'var(--student-text-muted)' }}>
-                      {subjectCount} subject{subjectCount !== 1 ? 's' : ''}
+                      {subjectCount > 0
+                        ? `${subjectCount} subject${subjectCount !== 1 ? 's' : ''}`
+                        : 'Study Materials & Notes'}
                     </span>
                     <div style={{ marginTop: '1rem', color: uni.themeColor, fontSize: '0.85rem', fontWeight: 600 }}>
                       View Notes →

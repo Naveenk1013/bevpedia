@@ -12,6 +12,7 @@ const semesterModules = import.meta.glob('./data/sem_*.js');
 export const fetchStudentIndex = async () => ({
   universities,
   semesters,
+  subjects: [],
 });
 
 export const fetchSemesterData = async (semId) => {
